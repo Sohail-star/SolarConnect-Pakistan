@@ -84,6 +84,8 @@ interface AppStoreContextValue {
 
   addBooking: (booking: Omit<InstallationBooking, 'id' | 'createdAt' | 'status' | 'progressPercent'>) => void;
   updateBookingStatus: (id: string, status: BookingStatus, progressPercent?: number, notes?: string) => void;
+  rescheduleBooking: (id: string, preferredDate: string, notes?: string) => void;
+  deleteBooking: (id: string) => void;
 
   addInquiry: (inquiry: Omit<CustomerInquiry, 'id' | 'createdAt' | 'status'>) => void;
   updateInquiryStatus: (id: string, status: CustomerInquiry['status']) => void;
@@ -94,26 +96,38 @@ interface AppStoreContextValue {
 
   addMaintenanceRequest: (req: Omit<MaintenanceRequest, 'id' | 'createdAt' | 'status'>) => void;
   updateMaintenanceStatus: (id: string, status: MaintenanceStatus, technicianNotes?: string) => void;
+  deleteMaintenanceRequest: (id: string) => void;
+
+  addWarrantyRecord: (record: Omit<WarrantyRecord, 'id'>) => void;
+  updateWarrantyRecord: (id: string, updates: Partial<WarrantyRecord>) => void;
 
   addReview: (review: Omit<ReviewItem, 'id' | 'createdAt' | 'status'>) => void;
   updateReviewStatus: (id: string, status: ReviewItem['status']) => void;
   deleteReview: (id: string) => void;
 
   addComplaint: (complaint: Omit<ComplaintItem, 'id' | 'createdAt' | 'status'>) => void;
-  updateComplaintStatus: (id: string, status: ComplaintStatus, resolutionNote?: string) => void;
+  updateComplaintStatus: (id: string, status: ComplaintStatus, resolutionNote?: string, priority?: ComplaintItem['priority']) => void;
 
+  addCompany: (company: Omit<SolarCompany, 'id' | 'documents' | 'rating' | 'reviewCount' | 'completedInstallations'>) => void;
+  deleteCompany: (id: string) => void;
   setCompanyVerification: (id: string, status: VerificationStatus) => void;
   updateCompanyProfile: (id: string, updates: Partial<SolarCompany>) => void;
   addCompanyDocument: (companyId: string, name: string, type: string) => void;
+  updateCompanyDocumentStatus: (companyId: string, docId: string, status: VerificationStatus) => void;
+  deleteCompanyDocument: (companyId: string, docId: string) => void;
 
   addAdminUser: (payload: { name: string; email: string; phone: string; city: string }) => void;
+  addUserAccount: (payload: { name: string; email: string; phone: string; city: string; role: UserRole }) => void;
+  updateUserAccount: (id: string, updates: Partial<UserAccount>) => void;
   toggleUserStatus: (id: string) => void;
   deleteUser: (id: string) => void;
 
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: (role: UserRole) => void;
+  broadcastNotification: (targetRole: UserRole | 'all', title: string, message: string) => void;
 
   updatePlatformSettings: (updates: Partial<PlatformSettings>) => void;
+  resetDemoData: () => void;
 }
 
 const AppStoreContext = createContext<AppStoreContextValue | undefined>(undefined);
@@ -128,7 +142,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [inquiries, setInquiries] = useState<CustomerInquiry[]>(DEMO_INQUIRIES);
   const [quotations, setQuotations] = useState<QuotationRequest[]>(DEMO_QUOTATIONS);
   const [maintenanceRequests, setMaintenanceRequests] = useState<MaintenanceRequest[]>(DEMO_MAINTENANCE);
-  const [warranties] = useState<WarrantyRecord[]>(DEMO_WARRANTIES);
+  const [warranties, setWarranties] = useState<WarrantyRecord[]>(DEMO_WARRANTIES);
   const [reviews, setReviews] = useState<ReviewItem[]>(DEMO_REVIEWS);
   const [complaints, setComplaints] = useState<ComplaintItem[]>(DEMO_COMPLAINTS);
   const [notifications, setNotifications] = useState<NotificationItem[]>(DEMO_NOTIFICATIONS);
@@ -243,9 +257,20 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const clearCompare = () => setCompareIds([]);
 
   const addPackage = (pkg: Omit<SolarPackage, 'id'>) => {
-    const newPkg: SolarPackage = { ...pkg, id: `pkg-${Date.now()}` };
+    const company = companies.find((c) => c.id === pkg.companyId);
+    const shouldAutoApprove =
+      settings.autoApproveVerifiedCompanyPackages && company?.verificationStatus === 'verified';
+    const newPkg: SolarPackage = {
+      ...pkg,
+      id: `pkg-${Date.now()}`,
+      approvalStatus: shouldAutoApprove ? 'approved' : pkg.approvalStatus,
+    };
     setPackages((prev) => [newPkg, ...prev]);
-    showToast(`Package "${pkg.title}" added.`);
+    showToast(
+      shouldAutoApprove
+        ? `Package "${pkg.title}" published & auto-approved.`
+        : `Package "${pkg.title}" submitted.`
+    );
   };
 
   const updatePackage = (id: string, updates: Partial<SolarPackage>) => {
@@ -311,6 +336,26 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     showToast(`Booking ${id} updated to ${status.replace('_', ' ')}.`);
   };
 
+  const rescheduleBooking = (id: string, preferredDate: string, notes?: string) => {
+    setBookings((prev) =>
+      prev.map((b) =>
+        b.id === id
+          ? {
+              ...b,
+              preferredDate,
+              notes: notes !== undefined ? notes : b.notes,
+            }
+          : b
+      )
+    );
+    showToast(`Booking ${id} rescheduled to ${preferredDate}.`);
+  };
+
+  const deleteBooking = (id: string) => {
+    setBookings((prev) => prev.filter((b) => b.id !== id));
+    showToast(`Booking ${id} deleted.`);
+  };
+
   const addInquiry = (inquiry: Omit<CustomerInquiry, 'id' | 'createdAt' | 'status'>) => {
     const newInq: CustomerInquiry = {
       ...inquiry,
@@ -374,6 +419,22 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     showToast(`Maintenance request ${id} updated.`);
   };
 
+  const deleteMaintenanceRequest = (id: string) => {
+    setMaintenanceRequests((prev) => prev.filter((m) => m.id !== id));
+    showToast(`Maintenance request ${id} removed.`);
+  };
+
+  const addWarrantyRecord = (record: Omit<WarrantyRecord, 'id'>) => {
+    const newRecord: WarrantyRecord = { ...record, id: `WAR-${Date.now()}` };
+    setWarranties((prev) => [newRecord, ...prev]);
+    showToast(`Warranty ${record.serialNumber} registered.`);
+  };
+
+  const updateWarrantyRecord = (id: string, updates: Partial<WarrantyRecord>) => {
+    setWarranties((prev) => prev.map((w) => (w.id === id ? { ...w, ...updates } : w)));
+    showToast('Warranty record updated.');
+  };
+
   const addReview = (review: Omit<ReviewItem, 'id' | 'createdAt' | 'status'>) => {
     const newReview: ReviewItem = {
       ...review,
@@ -406,13 +467,46 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     showToast('Complaint submitted to support team.');
   };
 
-  const updateComplaintStatus = (id: string, status: ComplaintStatus, resolutionNote?: string) => {
+  const updateComplaintStatus = (
+    id: string,
+    status: ComplaintStatus,
+    resolutionNote?: string,
+    priority?: ComplaintItem['priority']
+  ) => {
     setComplaints((prev) =>
       prev.map((c) =>
-        c.id === id ? { ...c, status, resolutionNote: resolutionNote ?? c.resolutionNote } : c
+        c.id === id
+          ? {
+              ...c,
+              status,
+              resolutionNote: resolutionNote !== undefined ? resolutionNote : c.resolutionNote,
+              priority: priority ?? c.priority,
+            }
+          : c
       )
     );
     showToast(`Complaint ${id} updated.`);
+  };
+
+  const addCompany = (
+    company: Omit<SolarCompany, 'id' | 'documents' | 'rating' | 'reviewCount' | 'completedInstallations'>
+  ) => {
+    const newCompany: SolarCompany = {
+      ...company,
+      id: `comp-${Date.now()}`,
+      rating: 5.0,
+      reviewCount: 0,
+      completedInstallations: 0,
+      documents: [],
+    };
+    setCompanies((prev) => [newCompany, ...prev]);
+    showToast(`Solar company "${company.name}" added.`);
+  };
+
+  const deleteCompany = (id: string) => {
+    setCompanies((prev) => prev.filter((c) => c.id !== id));
+    setPackages((prev) => prev.filter((p) => p.companyId !== id));
+    showToast('Company and its listed packages removed.');
   };
 
   const setCompanyVerification = (id: string, status: VerificationStatus) => {
@@ -450,6 +544,35 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     showToast('Verification document uploaded (demo).');
   };
 
+  const updateCompanyDocumentStatus = (
+    companyId: string,
+    docId: string,
+    status: VerificationStatus
+  ) => {
+    setCompanies((prev) =>
+      prev.map((c) =>
+        c.id === companyId
+          ? {
+              ...c,
+              documents: c.documents.map((d) => (d.id === docId ? { ...d, status } : d)),
+            }
+          : c
+      )
+    );
+    showToast(`Document marked as ${status}.`);
+  };
+
+  const deleteCompanyDocument = (companyId: string, docId: string) => {
+    setCompanies((prev) =>
+      prev.map((c) =>
+        c.id === companyId
+          ? { ...c, documents: c.documents.filter((d) => d.id !== docId) }
+          : c
+      )
+    );
+    showToast('Verification document removed.');
+  };
+
   const addAdminUser = (payload: { name: string; email: string; phone: string; city: string }) => {
     const newAdmin: UserAccount = {
       id: `usr-adm-${Date.now()}`,
@@ -463,6 +586,36 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     };
     setUsers((prev) => [newAdmin, ...prev]);
     showToast(`Admin account created for ${payload.name}.`);
+  };
+
+  const addUserAccount = (payload: {
+    name: string;
+    email: string;
+    phone: string;
+    city: string;
+    role: UserRole;
+  }) => {
+    const newAccount: UserAccount = {
+      id: `usr-${Date.now()}`,
+      name: payload.name,
+      email: payload.email,
+      phone: payload.phone,
+      city: payload.city,
+      role: payload.role,
+      status: 'active',
+      joinedAt: new Date().toISOString().slice(0, 10),
+      companyId: payload.role === 'installer' ? companies[0]?.id : undefined,
+    };
+    setUsers((prev) => [newAccount, ...prev]);
+    showToast(`User account created for ${payload.name}.`);
+  };
+
+  const updateUserAccount = (id: string, updates: Partial<UserAccount>) => {
+    setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, ...updates } : u)));
+    if (currentUser?.id === id) {
+      setCurrentUser((prev) => (prev ? { ...prev, ...updates } : prev));
+    }
+    showToast('User account updated.');
   };
 
   const toggleUserStatus = (id: string) => {
@@ -489,9 +642,38 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const broadcastNotification = (targetRole: UserRole | 'all', title: string, message: string) => {
+    const newItem: NotificationItem = {
+      id: `NTF-${Date.now()}`,
+      targetRole,
+      title,
+      message,
+      createdAt: 'Just now',
+      read: false,
+    };
+    setNotifications((prev) => [newItem, ...prev]);
+    showToast(`Notification broadcast to ${targetRole === 'all' ? 'all portals' : targetRole}.`);
+  };
+
   const updatePlatformSettings = (updates: Partial<PlatformSettings>) => {
     setSettings((prev) => ({ ...prev, ...updates }));
     showToast('Platform settings saved.');
+  };
+
+  const resetDemoData = () => {
+    setUsers(DEMO_USERS);
+    setCompanies(DEMO_COMPANIES);
+    setPackages(DEMO_PACKAGES);
+    setBookings(DEMO_BOOKINGS);
+    setInquiries(DEMO_INQUIRIES);
+    setQuotations(DEMO_QUOTATIONS);
+    setMaintenanceRequests(DEMO_MAINTENANCE);
+    setWarranties(DEMO_WARRANTIES);
+    setReviews(DEMO_REVIEWS);
+    setComplaints(DEMO_COMPLAINTS);
+    setNotifications(DEMO_NOTIFICATIONS);
+    setSettings(DEFAULT_PLATFORM_SETTINGS);
+    showToast('All demo platform data reset to defaults.');
   };
 
   return (
@@ -528,6 +710,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         setPackageApproval,
         addBooking,
         updateBookingStatus,
+        rescheduleBooking,
+        deleteBooking,
         addInquiry,
         updateInquiryStatus,
         addQuotationRequest,
@@ -535,20 +719,31 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         updateQuotationStatus,
         addMaintenanceRequest,
         updateMaintenanceStatus,
+        deleteMaintenanceRequest,
+        addWarrantyRecord,
+        updateWarrantyRecord,
         addReview,
         updateReviewStatus,
         deleteReview,
         addComplaint,
         updateComplaintStatus,
+        addCompany,
+        deleteCompany,
         setCompanyVerification,
         updateCompanyProfile,
         addCompanyDocument,
+        updateCompanyDocumentStatus,
+        deleteCompanyDocument,
         addAdminUser,
+        addUserAccount,
+        updateUserAccount,
         toggleUserStatus,
         deleteUser,
         markNotificationRead,
         markAllNotificationsRead,
+        broadcastNotification,
         updatePlatformSettings,
+        resetDemoData,
       }}
     >
       <div dir={language === 'ur' ? 'rtl' : 'ltr'} className="min-h-screen flex flex-col">

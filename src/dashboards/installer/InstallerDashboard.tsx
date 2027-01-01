@@ -3,18 +3,19 @@ import {
   Bell,
   Building2,
   CalendarCheck2,
+  Edit3,
   FileBadge,
   LayoutDashboard,
   MessageSquare,
   Package,
+  Plus,
   PlusCircle,
   Send,
   Settings,
   ShieldCheck,
   Star,
-  Wrench,
-  Edit3,
   Trash2,
+  Wrench,
 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { DashboardLayout, SidebarNavItem } from '../../layouts/DashboardLayout';
@@ -38,14 +39,20 @@ export function InstallerDashboard() {
     notifications,
     updateCompanyProfile,
     addCompanyDocument,
+    deleteCompanyDocument,
     addPackage,
     updatePackage,
     deletePackage,
     updateInquiryStatus,
+    addQuotationRequest,
     sendQuotationResponse,
+    addBooking,
     updateBookingStatus,
     updateMaintenanceStatus,
+    addWarrantyRecord,
+    updateWarrantyRecord,
     markNotificationRead,
+    markAllNotificationsRead,
     showToast,
   } = useAppStore();
 
@@ -59,22 +66,33 @@ export function InstallerDashboard() {
   const myQuotations = quotations.filter((q) => q.companyId === company.id);
   const myBookings = bookings.filter((b) => b.companyId === company.id);
   const myMaintenance = maintenanceRequests.filter((m) => m.companyId === company.id);
+  const myWarranties = warranties.filter((w) => w.companyName === company.name);
   const myReviews = reviews.filter((r) => r.companyId === company.id);
   const myNotifications = notifications.filter(
     (n) => n.targetRole === 'installer' || n.targetRole === 'all'
   );
 
-  // Company profile form
+  // Full Company profile form
+  const [compName, setCompName] = useState(company.name);
   const [compTagline, setCompTagline] = useState(company.tagline);
+  const [compCity, setCompCity] = useState(company.city);
+  const [compAreas, setCompAreas] = useState(company.serviceAreas.join(', '));
+  const [compPec, setCompPec] = useState(company.pecLicenseNo);
   const [compPhone, setCompPhone] = useState(company.phone);
   const [compWhatsapp, setCompWhatsapp] = useState(company.whatsapp);
+  const [compEmail, setCompEmail] = useState(company.email);
   const [compAddress, setCompAddress] = useState(company.address);
   const [compDesc, setCompDesc] = useState(company.description);
 
   useEffect(() => {
+    setCompName(company.name);
     setCompTagline(company.tagline);
+    setCompCity(company.city);
+    setCompAreas(company.serviceAreas.join(', '));
+    setCompPec(company.pecLicenseNo);
     setCompPhone(company.phone);
     setCompWhatsapp(company.whatsapp);
+    setCompEmail(company.email);
     setCompAddress(company.address);
     setCompDesc(company.description);
   }, [company.id]);
@@ -91,12 +109,32 @@ export function InstallerDashboard() {
   const [pkgInverter, setPkgInverter] = useState('Inverex Nitrox 6kW Dual MPPT');
   const [pkgBattery, setPkgBattery] = useState('1 × 5.12kWh LiFePO4 Lithium');
   const [pkgPrice, setPkgPrice] = useState('875000');
+  const [pkgWarranty, setPkgWarranty] = useState('25 Yr Panel · 5 Yr Inverter');
   const [editingPkg, setEditingPkg] = useState<SolarPackage | null>(null);
 
   // Send quotation modal
   const [quoteModalId, setQuoteModalId] = useState<string | null>(null);
   const [quoteAmount, setQuoteAmount] = useState('1450000');
   const [quoteNotes, setQuoteNotes] = useState('');
+
+  // Booking progress & notes drafts
+  const [bookingNotesDraft, setBookingNotesDraft] = useState<Record<string, string>>({});
+  const [bookingProgressDraft, setBookingProgressDraft] = useState<Record<string, number>>({});
+
+  // Maintenance technician notes drafts
+  const [mntNotesDraft, setMntNotesDraft] = useState<Record<string, string>>({});
+
+  // Register Warranty modal
+  const [warModalOpen, setWarModalOpen] = useState(false);
+  const [warConsumerId, setWarConsumerId] = useState('usr-con-1');
+  const [warPkgTitle, setWarPkgTitle] = useState('');
+  const [warSerial, setWarSerial] = useState('');
+  const [warNextService, setWarNextService] = useState('2026-10-15');
+
+  // Portal settings
+  const [whatsappLeads, setWhatsappLeads] = useState(true);
+  const [weekendSurveys, setWeekendSurveys] = useState(true);
+  const [autoWarrantyReminder, setAutoWarrantyReminder] = useState(true);
 
   const navItems: SidebarNavItem[] = [
     { id: 'overview', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
@@ -108,7 +146,7 @@ export function InstallerDashboard() {
     { id: 'quotations', label: 'Quotation Requests', icon: <Send className="w-4 h-4" />, badge: myQuotations.filter((q) => q.status === 'requested').length },
     { id: 'bookings', label: 'Installation Bookings', icon: <CalendarCheck2 className="w-4 h-4" />, badge: myBookings.length },
     { id: 'maintenance', label: 'Maintenance Requests', icon: <Wrench className="w-4 h-4" />, badge: myMaintenance.filter((m) => m.status !== 'resolved').length },
-    { id: 'warranty', label: 'Warranty Management', icon: <ShieldCheck className="w-4 h-4" /> },
+    { id: 'warranty', label: 'Warranty Management', icon: <ShieldCheck className="w-4 h-4" />, badge: myWarranties.length },
     { id: 'reviews', label: 'Customer Reviews', icon: <Star className="w-4 h-4" /> },
     { id: 'notifications', label: 'Notifications', icon: <Bell className="w-4 h-4" />, badge: myNotifications.filter((n) => !n.read).length },
     { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
@@ -133,7 +171,7 @@ export function InstallerDashboard() {
       battery: pkgBattery.trim(),
       estimatedPricePkr: Number(pkgPrice) || 850000,
       monthlyEstGenerationKwh: pkgCap * 125,
-      warrantyYears: '25 Yr Panel · 5 Yr Inverter',
+      warrantyYears: pkgWarranty.trim() || '25 Yr Panel · 5 Yr Inverter',
       companyId: company.id,
       companyName: company.name,
       approvalStatus: 'pending',
@@ -148,6 +186,27 @@ export function InstallerDashboard() {
     });
     setPkgTitle('');
     setActiveTab('packages');
+  };
+
+  const handleRegisterWarranty = (e: React.FormEvent) => {
+    e.preventDefault();
+    const today = new Date().toISOString().slice(0, 10);
+    const year = new Date().getFullYear();
+    addWarrantyRecord({
+      consumerId: warConsumerId,
+      packageTitle: warPkgTitle.trim() || '5kW Hybrid System',
+      companyName: company.name,
+      installationDate: today,
+      panelWarrantyUntil: `${year + 25}-${today.slice(5)}`,
+      inverterWarrantyUntil: `${year + 5}-${today.slice(5)}`,
+      batteryWarrantyUntil: `${year + 5}-${today.slice(5)}`,
+      serialNumber: warSerial.trim() || `INV-${year}-${Math.floor(1000 + Math.random() * 8999)}`,
+      lastServiceDate: today,
+      nextServiceDue: warNextService,
+    });
+    setWarModalOpen(false);
+    setWarPkgTitle('');
+    setWarSerial('');
   };
 
   return (
@@ -168,7 +227,7 @@ export function InstallerDashboard() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5">
+            <div className="lg:col-span-7 min-w-0 bg-white rounded-xl border border-slate-200 p-5">
               <h2 className="text-base font-bold text-[#102B50] mb-4">Inquiries vs. Completed Installations (Demo)</h2>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -186,24 +245,30 @@ export function InstallerDashboard() {
 
             <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 space-y-3">
               <h2 className="text-base font-bold text-[#102B50]">Active Maintenance &amp; Bookings</h2>
-              {myMaintenance.map((m) => (
-                <div key={m.id} className="p-3.5 rounded-lg border border-slate-200 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#102B50] truncate">{m.serviceType} · {m.consumerName}</p>
-                    <p className="text-[11px] text-slate-500">{m.city} · {m.preferredDate}</p>
-                  </div>
-                  <StatusText status={m.status} />
-                </div>
-              ))}
-              {myBookings.slice(0, 2).map((b) => (
-                <div key={b.id} className="p-3.5 rounded-lg border border-slate-200 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#102B50] truncate">{b.packageTitle} · {b.consumerName}</p>
-                    <p className="text-[11px] text-slate-500">{b.id} · {b.progressPercent}% complete</p>
-                  </div>
-                  <StatusText status={b.status} />
-                </div>
-              ))}
+              {myMaintenance.length === 0 && myBookings.length === 0 ? (
+                <p className="text-xs text-slate-500">No active maintenance or installation tasks yet.</p>
+              ) : (
+                <>
+                  {myMaintenance.map((m) => (
+                    <div key={m.id} className="p-3.5 rounded-lg border border-slate-200 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#102B50] truncate">{m.serviceType} · {m.consumerName}</p>
+                        <p className="text-[11px] text-slate-500">{m.city} · {m.preferredDate}</p>
+                      </div>
+                      <StatusText status={m.status} />
+                    </div>
+                  ))}
+                  {myBookings.slice(0, 2).map((b) => (
+                    <div key={b.id} className="p-3.5 rounded-lg border border-slate-200 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#102B50] truncate">{b.packageTitle} · {b.consumerName}</p>
+                        <p className="text-[11px] text-slate-500">{b.id} · {b.progressPercent}% complete</p>
+                      </div>
+                      <StatusText status={b.status} />
+                    </div>
+                  ))}
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -212,27 +277,55 @@ export function InstallerDashboard() {
       {activeTab === 'profile' && (
         <div className="max-w-2xl bg-white rounded-xl border border-slate-200 p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-[#102B50]">Company Profile</h2>
+            <h2 className="text-lg font-bold text-[#102B50]">Company Profile &amp; Credentials</h2>
             <StatusText status={company.verificationStatus} />
           </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
               updateCompanyProfile(company.id, {
-                tagline: compTagline,
-                phone: compPhone,
-                whatsapp: compWhatsapp,
-                address: compAddress,
-                description: compDesc,
+                name: compName.trim() || company.name,
+                tagline: compTagline.trim(),
+                city: compCity.trim() || company.city,
+                serviceAreas: compAreas
+                  .split(',')
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+                pecLicenseNo: compPec.trim(),
+                phone: compPhone.trim(),
+                whatsapp: compWhatsapp.trim(),
+                email: compEmail.trim(),
+                address: compAddress.trim(),
+                description: compDesc.trim(),
               });
             }}
             className="space-y-4"
           >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Company Name</label>
+                <input type="text" required value={compName} onChange={(e) => setCompName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">PEC License Number</label>
+                <input type="text" value={compPec} onChange={(e) => setCompPec(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono-num" />
+              </div>
+            </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">Company Tagline</label>
               <input type="text" value={compTagline} onChange={(e) => setCompTagline(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Headquarters City</label>
+                <input type="text" value={compCity} onChange={(e) => setCompCity(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Service Cities (comma-separated)</label>
+                <input type="text" value={compAreas} onChange={(e) => setCompAreas(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">Office Phone</label>
                 <input type="text" value={compPhone} onChange={(e) => setCompPhone(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
@@ -241,13 +334,17 @@ export function InstallerDashboard() {
                 <label className="block text-xs font-medium text-slate-600 mb-1">WhatsApp</label>
                 <input type="text" value={compWhatsapp} onChange={(e) => setCompWhatsapp(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
               </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Support Email</label>
+                <input type="email" value={compEmail} onChange={(e) => setCompEmail(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">Office Address</label>
               <input type="text" value={compAddress} onChange={(e) => setCompAddress(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Description</label>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Company Overview</label>
               <textarea rows={3} value={compDesc} onChange={(e) => setCompDesc(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
             <button type="submit" className="px-5 py-2.5 rounded-lg bg-[#0866D9] text-white text-sm font-semibold">
@@ -308,7 +405,19 @@ export function InstallerDashboard() {
                       <p className="text-sm font-bold text-[#102B50]">{d.name}</p>
                       <p className="text-xs text-slate-500">{d.type} · Uploaded {d.uploadedAt}</p>
                     </div>
-                    <StatusText status={d.status} />
+                    <div className="flex items-center gap-2 shrink-0">
+                      <StatusText status={d.status} />
+                      {d.status !== 'verified' && (
+                        <button
+                          type="button"
+                          onClick={() => deleteCompanyDocument(company.id, d.id)}
+                          className="p-1.5 rounded border border-slate-200 text-red-600 hover:bg-red-50"
+                          aria-label="Remove document"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))
               )}
@@ -335,7 +444,7 @@ export function InstallerDashboard() {
                 </button>
               </div>
             ) : (
-              <table className="w-full text-left text-sm min-w-[700px]">
+              <table className="w-full text-start text-sm min-w-[700px]">
                 <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
                   <tr>
                     <th className="p-4">Package</th>
@@ -422,9 +531,15 @@ export function InstallerDashboard() {
               <label className="block text-xs font-medium text-slate-600 mb-1">Inverter</label>
               <input type="text" required value={pkgInverter} onChange={(e) => setPkgInverter(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Battery</label>
-              <input type="text" required value={pkgBattery} onChange={(e) => setPkgBattery(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Battery</label>
+                <input type="text" required value={pkgBattery} onChange={(e) => setPkgBattery(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Warranty Coverage</label>
+                <input type="text" required value={pkgWarranty} onChange={(e) => setPkgWarranty(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
             </div>
             <button type="submit" className="px-6 py-2.5 rounded-lg bg-[#16A34A] text-white text-sm font-semibold">
               Publish Package for Approval
@@ -452,12 +567,30 @@ export function InstallerDashboard() {
                   </p>
                   <p className="text-sm text-slate-700 mt-2">{inq.message}</p>
                 </div>
-                <div className="flex gap-2 shrink-0">
+                <div className="flex flex-wrap gap-2 shrink-0">
                   <button type="button" onClick={() => updateInquiryStatus(inq.id, 'replied')} className="px-3.5 py-2 rounded-lg bg-[#0866D9] text-white text-xs font-semibold">
                     Mark Replied
                   </button>
-                  <button type="button" onClick={() => updateInquiryStatus(inq.id, 'converted')} className="px-3.5 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold">
-                    Convert
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateInquiryStatus(inq.id, 'converted');
+                      addQuotationRequest({
+                        consumerId: 'usr-con-1',
+                        consumerName: inq.consumerName,
+                        city: inq.city,
+                        companyId: company.id,
+                        companyName: company.name,
+                        capacityKw: 5,
+                        systemType: 'Hybrid',
+                        monthlyBillPkr: inq.monthlyBillPkr,
+                        roofType: 'Flat Concrete (RCC)',
+                      });
+                      setActiveTab('quotations');
+                    }}
+                    className="px-3.5 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold"
+                  >
+                    Create Quotation
                   </button>
                 </div>
               </div>
@@ -490,18 +623,49 @@ export function InstallerDashboard() {
                       Quoted: {formatPkr(q.quotedAmountPkr)}
                     </p>
                   )}
+                  {q.installerNotes && (
+                    <p className="text-xs text-slate-600 mt-1">{q.installerNotes}</p>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuoteModalId(q.id);
-                    setQuoteAmount(String(q.quotedAmountPkr || q.capacityKw * 170000));
-                    setQuoteNotes(q.installerNotes || '');
-                  }}
-                  className="px-4 py-2 rounded-lg bg-[#0866D9] text-white text-xs font-semibold shrink-0"
-                >
-                  {q.quotedAmountPkr ? 'Update Quote' : 'Send Quotation'}
-                </button>
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuoteModalId(q.id);
+                      setQuoteAmount(String(q.quotedAmountPkr || q.capacityKw * 170000));
+                      setQuoteNotes(q.installerNotes || '');
+                    }}
+                    className="px-4 py-2 rounded-lg bg-[#0866D9] text-white text-xs font-semibold"
+                  >
+                    {q.quotedAmountPkr ? 'Update Quote' : 'Send Quotation'}
+                  </button>
+                  {q.status === 'accepted' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addBooking({
+                          consumerId: q.consumerId,
+                          consumerName: q.consumerName,
+                          consumerPhone: '+92 300 0000000',
+                          city: q.city,
+                          address: `${q.city}, Pakistan`,
+                          packageId: myPackages[0]?.id ?? 'pkg-custom',
+                          packageTitle: `${q.capacityKw}kW Custom ${q.systemType}`,
+                          capacityKw: q.capacityKw,
+                          companyId: company.id,
+                          companyName: company.name,
+                          preferredDate: new Date().toISOString().slice(0, 10),
+                          estimatedPricePkr: q.quotedAmountPkr || q.capacityKw * 170000,
+                          notes: `Converted from accepted quote ${q.id}`,
+                        });
+                        setActiveTab('bookings');
+                      }}
+                      className="px-4 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold"
+                    >
+                      Convert to Booking
+                    </button>
+                  )}
+                </div>
               </div>
             ))
           )}
@@ -520,12 +684,15 @@ export function InstallerDashboard() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-bold text-[#102B50]">{b.id} · {b.packageTitle}</p>
-                    <p className="text-xs text-slate-500">{b.consumerName} ({b.consumerPhone}) · {b.address}</p>
+                    <p className="text-xs text-slate-500">{b.consumerName} ({b.consumerPhone}) · {b.address} · Date: {b.preferredDate}</p>
                   </div>
-                  <StatusText status={b.status} />
+                  <div className="flex items-center gap-2">
+                    <StatusText status={b.status} />
+                    <span className="text-xs font-mono-num font-bold text-[#102B50]">{b.progressPercent}%</span>
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-                  <span className="text-xs text-slate-500 mr-2">Update Stage:</span>
+                  <span className="text-xs text-slate-500 me-2">Stage:</span>
                   {(
                     [
                       { st: 'confirmed', pct: 25, label: 'Confirm' },
@@ -548,6 +715,55 @@ export function InstallerDashboard() {
                       {step.label}
                     </button>
                   ))}
+                  {b.status === 'completed' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWarConsumerId(b.consumerId);
+                        setWarPkgTitle(b.packageTitle);
+                        setWarSerial(`INV-PK-${Math.floor(10000 + Math.random() * 89999)}`);
+                        setWarModalOpen(true);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#16A34A] text-white text-xs font-semibold"
+                    >
+                      + Issue Warranty
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-slate-100">
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs text-slate-500 whitespace-nowrap">Progress %:</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={bookingProgressDraft[b.id] ?? b.progressPercent}
+                      onChange={(e) => setBookingProgressDraft((p) => ({ ...p, [b.id]: Math.min(100, Math.max(0, Number(e.target.value) || 0)) }))}
+                      className="w-16 px-2 py-1 rounded border border-slate-200 text-xs font-mono-num"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={bookingNotesDraft[b.id] ?? b.notes}
+                    onChange={(e) => setBookingNotesDraft((p) => ({ ...p, [b.id]: e.target.value }))}
+                    placeholder="Site engineer / green meter update note..."
+                    className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateBookingStatus(
+                        b.id,
+                        b.status,
+                        bookingProgressDraft[b.id] ?? b.progressPercent,
+                        bookingNotesDraft[b.id] ?? b.notes
+                      )
+                    }
+                    className="px-3.5 py-1.5 rounded-lg bg-[#0866D9] text-white text-xs font-semibold shrink-0"
+                  >
+                    Save Progress &amp; Note
+                  </button>
                 </div>
               </div>
             ))
@@ -563,36 +779,54 @@ export function InstallerDashboard() {
             </div>
           ) : (
             myMaintenance.map((m) => (
-              <div key={m.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-bold text-[#102B50]">{m.serviceType} · {m.systemCapacityKw}kW</span>
-                    <StatusText status={m.status} />
+              <div key={m.id} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm font-bold text-[#102B50]">{m.serviceType} · {m.systemCapacityKw}kW</span>
+                      <StatusText status={m.status} />
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">{m.consumerName} · {m.city} · Date: {m.preferredDate}</p>
+                    <p className="text-sm text-slate-700 mt-2">{m.description}</p>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">{m.consumerName} · {m.city} · Date: {m.preferredDate}</p>
-                  <p className="text-sm text-slate-700 mt-2">{m.description}</p>
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    {(['scheduled', 'in_progress', 'resolved'] as MaintenanceStatus[]).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() =>
+                          updateMaintenanceStatus(
+                            m.id,
+                            st,
+                            mntNotesDraft[m.id] ?? m.technicianNotes ?? (st === 'resolved' ? 'Completed on-site check and handover.' : undefined)
+                          )
+                        }
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                          m.status === st
+                            ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        {st.replace('_', ' ')}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2 shrink-0">
-                  {(['scheduled', 'in_progress', 'resolved'] as MaintenanceStatus[]).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() =>
-                        updateMaintenanceStatus(
-                          m.id,
-                          st,
-                          st === 'resolved' ? 'Completed on-site check and handover.' : undefined
-                        )
-                      }
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
-                        m.status === st
-                          ? 'bg-[#16A34A] text-white border-[#16A34A]'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      {st.replace('_', ' ')}
-                    </button>
-                  ))}
+                <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100">
+                  <input
+                    type="text"
+                    value={mntNotesDraft[m.id] ?? m.technicianNotes ?? ''}
+                    onChange={(e) => setMntNotesDraft((p) => ({ ...p, [m.id]: e.target.value }))}
+                    placeholder="Technician visit / spare-part note for customer..."
+                    className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => updateMaintenanceStatus(m.id, m.status, mntNotesDraft[m.id] ?? m.technicianNotes ?? '')}
+                    className="px-3.5 py-1.5 rounded-lg bg-[#0866D9] text-white text-xs font-semibold shrink-0"
+                  >
+                    Save Tech Note
+                  </button>
                 </div>
               </div>
             ))
@@ -601,16 +835,51 @@ export function InstallerDashboard() {
       )}
 
       {activeTab === 'warranty' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {warranties.map((w) => (
-            <div key={w.id} className="bg-white rounded-xl border border-slate-200 p-5">
-              <p className="text-sm font-bold text-[#102B50]">{w.packageTitle}</p>
-              <p className="text-xs text-slate-500 font-mono-num mt-0.5">Serial: {w.serialNumber}</p>
-              <p className="text-xs text-slate-600 mt-2">
-                Inverter Valid Until: <strong>{w.inverterWarrantyUntil}</strong> · Next Service: <strong>{w.nextServiceDue}</strong>
-              </p>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-[#102B50]">Company Warranty Records ({myWarranties.length})</h2>
+            <button
+              type="button"
+              onClick={() => setWarModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Register Warranty</span>
+            </button>
+          </div>
+          {myWarranties.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+              No warranty serial records issued by {company.name} yet.
             </div>
-          ))}
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {myWarranties.map((w) => (
+                <div key={w.id} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-[#102B50]">{w.packageTitle}</p>
+                    <span className="text-xs font-mono-num text-[#0866D9] font-semibold">{w.serialNumber}</span>
+                  </div>
+                  <p className="text-xs text-slate-500">Installed: {w.installationDate} · Last Service: {w.lastServiceDate}</p>
+                  <p className="text-xs text-slate-600">
+                    Panel Until: <strong>{w.panelWarrantyUntil}</strong> · Inverter Until: <strong>{w.inverterWarrantyUntil}</strong>
+                  </p>
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                    <span>Next Service Due: <strong className="font-mono-num text-[#16A34A]">{w.nextServiceDue}</strong></span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const today = new Date().toISOString().slice(0, 10);
+                        updateWarrantyRecord(w.id, { lastServiceDate: today });
+                      }}
+                      className="px-3 py-1 rounded border border-slate-200 text-xs font-semibold hover:bg-slate-50"
+                    >
+                      Log Service Today
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -636,20 +905,38 @@ export function InstallerDashboard() {
       )}
 
       {activeTab === 'notifications' && (
-        <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
-          {myNotifications.map((n) => (
-            <div key={n.id} className="p-4 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-bold text-[#102B50]">{n.title}</p>
-                <p className="text-xs text-slate-600 mt-0.5">{n.message}</p>
-              </div>
-              {!n.read && (
-                <button type="button" onClick={() => markNotificationRead(n.id)} className="text-xs font-semibold text-[#0866D9] hover:underline">
-                  Mark read
-                </button>
-              )}
+        <div className="space-y-3">
+          {myNotifications.length > 0 && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => markAllNotificationsRead('installer')}
+                className="text-xs font-semibold text-[#0866D9] hover:underline"
+              >
+                Mark all as read
+              </button>
             </div>
-          ))}
+          )}
+          <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
+            {myNotifications.length === 0 ? (
+              <div className="p-8 text-center text-sm text-slate-500">No notifications for your company yet.</div>
+            ) : (
+              myNotifications.map((n) => (
+                <div key={n.id} className="p-4 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-bold text-[#102B50]">{n.title}</p>
+                    <p className="text-xs text-slate-600 mt-0.5">{n.message}</p>
+                    <p className="text-[11px] text-slate-400 mt-1">{n.createdAt}</p>
+                  </div>
+                  {!n.read && (
+                    <button type="button" onClick={() => markNotificationRead(n.id)} className="text-xs font-semibold text-[#0866D9] hover:underline shrink-0">
+                      Mark read
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
         </div>
       )}
 
@@ -658,11 +945,36 @@ export function InstallerDashboard() {
           <h2 className="text-lg font-bold text-[#102B50]">Installer Portal Settings</h2>
           <label className="flex items-center justify-between gap-3 text-sm">
             <span>Auto-receive WhatsApp alerts for new city leads</span>
-            <input type="checkbox" defaultChecked onChange={() => showToast('Preference updated')} />
+            <input
+              type="checkbox"
+              checked={whatsappLeads}
+              onChange={(e) => {
+                setWhatsappLeads(e.target.checked);
+                showToast('Lead notification preference saved.');
+              }}
+            />
           </label>
           <label className="flex items-center justify-between gap-3 text-sm">
             <span>Enable weekend site survey scheduling</span>
-            <input type="checkbox" defaultChecked onChange={() => showToast('Preference updated')} />
+            <input
+              type="checkbox"
+              checked={weekendSurveys}
+              onChange={(e) => {
+                setWeekendSurveys(e.target.checked);
+                showToast('Survey schedule preference saved.');
+              }}
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span>Send 6-month preventive cleaning reminders</span>
+            <input
+              type="checkbox"
+              checked={autoWarrantyReminder}
+              onChange={(e) => {
+                setAutoWarrantyReminder(e.target.checked);
+                showToast('Maintenance reminder preference saved.');
+              }}
+            />
           </label>
         </div>
       )}
@@ -675,8 +987,13 @@ export function InstallerDashboard() {
               e.preventDefault();
               updatePackage(editingPkg.id, {
                 title: editingPkg.title,
+                capacityKw: editingPkg.capacityKw,
+                systemType: editingPkg.systemType,
                 estimatedPricePkr: editingPkg.estimatedPricePkr,
+                panels: editingPkg.panels,
                 inverter: editingPkg.inverter,
+                battery: editingPkg.battery,
+                warrantyYears: editingPkg.warrantyYears,
               });
               setEditingPkg(null);
             }}
@@ -686,28 +1003,82 @@ export function InstallerDashboard() {
               <label className="block text-xs font-medium text-slate-600 mb-1">Package Title</label>
               <input
                 type="text"
+                required
                 value={editingPkg.title}
                 onChange={(e) => setEditingPkg({ ...editingPkg, title: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
             </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Capacity</label>
+                <select value={editingPkg.capacityKw} onChange={(e) => setEditingPkg({ ...editingPkg, capacityKw: Number(e.target.value) as 3 | 5 | 10 | 15 })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                  <option value={3}>3 kW</option>
+                  <option value={5}>5 kW</option>
+                  <option value={10}>10 kW</option>
+                  <option value={15}>15 kW</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Type</label>
+                <select value={editingPkg.systemType} onChange={(e) => setEditingPkg({ ...editingPkg, systemType: e.target.value as SolarPackage['systemType'] })} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                  <option value="Hybrid">Hybrid</option>
+                  <option value="On-Grid">On-Grid</option>
+                  <option value="Off-Grid">Off-Grid</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Price (PKR)</label>
+                <input
+                  type="number"
+                  required
+                  value={editingPkg.estimatedPricePkr}
+                  onChange={(e) => setEditingPkg({ ...editingPkg, estimatedPricePkr: Number(e.target.value) })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono-num"
+                />
+              </div>
+            </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Estimated Price (PKR)</label>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Solar Panels</label>
               <input
-                type="number"
-                value={editingPkg.estimatedPricePkr}
-                onChange={(e) => setEditingPkg({ ...editingPkg, estimatedPricePkr: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono-num"
+                type="text"
+                required
+                value={editingPkg.panels}
+                onChange={(e) => setEditingPkg({ ...editingPkg, panels: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">Inverter</label>
               <input
                 type="text"
+                required
                 value={editingPkg.inverter}
                 onChange={(e) => setEditingPkg({ ...editingPkg, inverter: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Battery</label>
+                <input
+                  type="text"
+                  required
+                  value={editingPkg.battery}
+                  onChange={(e) => setEditingPkg({ ...editingPkg, battery: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Warranty</label>
+                <input
+                  type="text"
+                  required
+                  value={editingPkg.warrantyYears}
+                  onChange={(e) => setEditingPkg({ ...editingPkg, warrantyYears: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setEditingPkg(null)} className="px-4 py-2 rounded-lg border border-slate-200 text-sm">
@@ -759,6 +1130,30 @@ export function InstallerDashboard() {
             <button type="submit" className="px-5 py-2 rounded-lg bg-[#16A34A] text-white text-sm font-semibold">
               Send Quotation
             </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Register Warranty Modal */}
+      <Modal open={warModalOpen} onClose={() => setWarModalOpen(false)} title="Issue Digital Warranty Record">
+        <form onSubmit={handleRegisterWarranty} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Installed Package</label>
+            <input type="text" required value={warPkgTitle} onChange={(e) => setWarPkgTitle(e.target.value)} placeholder="e.g. 5kW Family Hybrid Pro" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Inverter / System Serial No.</label>
+              <input type="text" required value={warSerial} onChange={(e) => setWarSerial(e.target.value)} placeholder="INV-2026-88412" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono-num" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Next Service Due</label>
+              <input type="date" required value={warNextService} onChange={(e) => setWarNextService(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setWarModalOpen(false)} className="px-4 py-2 rounded-lg border border-slate-200 text-sm">Cancel</button>
+            <button type="submit" className="px-5 py-2 rounded-lg bg-[#16A34A] text-white text-sm font-semibold">Issue Warranty</button>
           </div>
         </form>
       </Modal>
