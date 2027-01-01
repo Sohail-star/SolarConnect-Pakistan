@@ -1,0 +1,6 @@
+{
+  "name": "SolarConnect Pakistan",
+  "description": "Pakistani solar investment, package comparison, installation booking, and maintenance management platform with Consumer, Installer, Admin, and Super Admin portals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

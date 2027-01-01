@@ -1,0 +1,716 @@
+import React, { useState } from 'react';
+import {
+  Bell,
+  Building2,
+  CalendarCheck2,
+  FileBadge,
+  LayoutDashboard,
+  MessageSquare,
+  Package,
+  PlusCircle,
+  Send,
+  Settings,
+  ShieldCheck,
+  Star,
+  Wrench,
+  Edit3,
+  Trash2,
+} from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { DashboardLayout, SidebarNavItem } from '../../layouts/DashboardLayout';
+import { useAppStore } from '../../services/appStore';
+import { StatCard, StatusText } from '../../components/ui/StatCard';
+import { Modal } from '../../components/ui/Modal';
+import { formatPkr } from '../../utils/solarCalculator';
+import { BookingStatus, MaintenanceStatus, SolarPackage } from '../../types';
+
+export function InstallerDashboard() {
+  const {
+    currentUser,
+    companies,
+    packages,
+    inquiries,
+    quotations,
+    bookings,
+    maintenanceRequests,
+    warranties,
+    reviews,
+    notifications,
+    updateCompanyProfile,
+    addCompanyDocument,
+    addPackage,
+    updatePackage,
+    deletePackage,
+    updateInquiryStatus,
+    sendQuotationResponse,
+    updateBookingStatus,
+    updateMaintenanceStatus,
+    markNotificationRead,
+    showToast,
+  } = useAppStore();
+
+  const [activeTab, setActiveTab] = useState('overview');
+
+  const company =
+    companies.find((c) => c.id === currentUser?.companyId) ?? companies[0];
+
+  const myPackages = packages.filter((p) => p.companyId === company.id);
+  const myInquiries = inquiries.filter((i) => i.companyId === company.id);
+  const myQuotations = quotations.filter((q) => q.companyId === company.id);
+  const myBookings = bookings.filter((b) => b.companyId === company.id);
+  const myMaintenance = maintenanceRequests.filter((m) => m.companyId === company.id);
+  const myReviews = reviews.filter((r) => r.companyId === company.id);
+  const myNotifications = notifications.filter(
+    (n) => n.targetRole === 'installer' || n.targetRole === 'all'
+  );
+
+  // Company profile form
+  const [compTagline, setCompTagline] = useState(company.tagline);
+  const [compPhone, setCompPhone] = useState(company.phone);
+  const [compWhatsapp, setCompWhatsapp] = useState(company.whatsapp);
+  const [compAddress, setCompAddress] = useState(company.address);
+  const [compDesc, setCompDesc] = useState(company.description);
+
+  // Upload document form
+  const [docName, setDocName] = useState('');
+  const [docType, setDocType] = useState('PEC License');
+
+  // Add / Edit package form
+  const [pkgTitle, setPkgTitle] = useState('');
+  const [pkgCap, setPkgCap] = useState<3 | 5 | 10 | 15>(5);
+  const [pkgType, setPkgType] = useState<'Hybrid' | 'On-Grid' | 'Off-Grid'>('Hybrid');
+  const [pkgPanels, setPkgPanels] = useState('9 × Longi Hi-MO 6 (585W)');
+  const [pkgInverter, setPkgInverter] = useState('Inverex Nitrox 6kW Dual MPPT');
+  const [pkgBattery, setPkgBattery] = useState('1 × 5.12kWh LiFePO4 Lithium');
+  const [pkgPrice, setPkgPrice] = useState('875000');
+  const [editingPkg, setEditingPkg] = useState<SolarPackage | null>(null);
+
+  // Send quotation modal
+  const [quoteModalId, setQuoteModalId] = useState<string | null>(null);
+  const [quoteAmount, setQuoteAmount] = useState('1450000');
+  const [quoteNotes, setQuoteNotes] = useState('');
+
+  const navItems: SidebarNavItem[] = [
+    { id: 'overview', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'profile', label: 'Company Profile', icon: <Building2 className="w-4 h-4" /> },
+    { id: 'documents', label: 'Verification Documents', icon: <FileBadge className="w-4 h-4" /> },
+    { id: 'packages', label: 'My Packages', icon: <Package className="w-4 h-4" />, badge: myPackages.length },
+    { id: 'add-package', label: 'Add New Package', icon: <PlusCircle className="w-4 h-4" /> },
+    { id: 'inquiries', label: 'Customer Inquiries', icon: <MessageSquare className="w-4 h-4" />, badge: myInquiries.filter((i) => i.status === 'new').length },
+    { id: 'quotations', label: 'Quotation Requests', icon: <Send className="w-4 h-4" />, badge: myQuotations.filter((q) => q.status === 'requested').length },
+    { id: 'bookings', label: 'Installation Bookings', icon: <CalendarCheck2 className="w-4 h-4" />, badge: myBookings.length },
+    { id: 'maintenance', label: 'Maintenance Requests', icon: <Wrench className="w-4 h-4" />, badge: myMaintenance.filter((m) => m.status !== 'resolved').length },
+    { id: 'warranty', label: 'Warranty Management', icon: <ShieldCheck className="w-4 h-4" /> },
+    { id: 'reviews', label: 'Customer Reviews', icon: <Star className="w-4 h-4" /> },
+    { id: 'notifications', label: 'Notifications', icon: <Bell className="w-4 h-4" />, badge: myNotifications.filter((n) => !n.read).length },
+    { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
+  ];
+
+  const chartData = [
+    { month: 'Jan', inquiries: 14, installs: 8 },
+    { month: 'Feb', inquiries: 19, installs: 11 },
+    { month: 'Mar', inquiries: 26, installs: 15 },
+    { month: 'Apr', inquiries: 31, installs: 19 },
+  ];
+
+  const handleAddPackage = (e: React.FormEvent) => {
+    e.preventDefault();
+    addPackage({
+      title: pkgTitle.trim(),
+      capacityKw: pkgCap,
+      systemType: pkgType,
+      panels: pkgPanels.trim(),
+      panelCount: pkgCap === 3 ? 6 : pkgCap === 5 ? 9 : pkgCap === 10 ? 18 : 26,
+      inverter: pkgInverter.trim(),
+      battery: pkgBattery.trim(),
+      estimatedPricePkr: Number(pkgPrice) || 850000,
+      monthlyEstGenerationKwh: pkgCap * 125,
+      warrantyYears: '25 Yr Panel · 5 Yr Inverter',
+      companyId: company.id,
+      companyName: company.name,
+      approvalStatus: 'pending',
+      specifications: {
+        roofSpaceSqFt: pkgCap * 72,
+        installationDays: '2–3 Days',
+        netMeteringIncluded: pkgCap >= 5,
+        structureType: '14-Gauge Galvanized L2',
+        monitoringApp: true,
+        idealFor: `Pakistani homes & offices requiring ${pkgCap}kW solar output`,
+      },
+    });
+    setPkgTitle('');
+    setActiveTab('packages');
+  };
+
+  return (
+    <DashboardLayout
+      portalTitle={`Installer Portal · ${company.name}`}
+      requiredRole="installer"
+      navItems={navItems}
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+    >
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard label="Total Packages" value={myPackages.length} subtext="Published & pending" icon={<Package className="w-5 h-5" />} />
+            <StatCard label="New Inquiries" value={myInquiries.filter((i) => i.status === 'new').length} subtext={`${myQuotations.filter((q) => q.status === 'requested').length} pending quotes`} icon={<MessageSquare className="w-5 h-5" />} tone="amber" />
+            <StatCard label="Confirmed & Active Bookings" value={myBookings.length} subtext="Site survey to commissioning" icon={<CalendarCheck2 className="w-5 h-5" />} tone="green" />
+            <StatCard label="Customer Rating" value={`${company.rating.toFixed(1)} / 5`} subtext={`${company.reviewCount} demo reviews`} icon={<Star className="w-5 h-5" />} tone="navy" />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5">
+              <h2 className="text-base font-bold text-[#102B50] mb-4">Inquiries vs. Completed Installations (Demo)</h2>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#475569' }} />
+                    <YAxis tick={{ fontSize: 12, fill: '#475569' }} />
+                    <Tooltip />
+                    <Bar dataKey="inquiries" name="Customer Inquiries" fill="#0866D9" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="installs" name="Installations" fill="#16A34A" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+              <h2 className="text-base font-bold text-[#102B50]">Active Maintenance &amp; Bookings</h2>
+              {myMaintenance.map((m) => (
+                <div key={m.id} className="p-3.5 rounded-lg border border-slate-200 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#102B50] truncate">{m.serviceType} · {m.consumerName}</p>
+                    <p className="text-[11px] text-slate-500">{m.city} · {m.preferredDate}</p>
+                  </div>
+                  <StatusText status={m.status} />
+                </div>
+              ))}
+              {myBookings.slice(0, 2).map((b) => (
+                <div key={b.id} className="p-3.5 rounded-lg border border-slate-200 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#102B50] truncate">{b.packageTitle} · {b.consumerName}</p>
+                    <p className="text-[11px] text-slate-500">{b.id} · {b.progressPercent}% complete</p>
+                  </div>
+                  <StatusText status={b.status} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'profile' && (
+        <div className="max-w-2xl bg-white rounded-xl border border-slate-200 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-bold text-[#102B50]">Company Profile</h2>
+            <StatusText status={company.verificationStatus} />
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              updateCompanyProfile(company.id, {
+                tagline: compTagline,
+                phone: compPhone,
+                whatsapp: compWhatsapp,
+                address: compAddress,
+                description: compDesc,
+              });
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Company Tagline</label>
+              <input type="text" value={compTagline} onChange={(e) => setCompTagline(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Office Phone</label>
+                <input type="text" value={compPhone} onChange={(e) => setCompPhone(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">WhatsApp</label>
+                <input type="text" value={compWhatsapp} onChange={(e) => setCompWhatsapp(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Office Address</label>
+              <input type="text" value={compAddress} onChange={(e) => setCompAddress(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Description</label>
+              <textarea rows={3} value={compDesc} onChange={(e) => setCompDesc(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <button type="submit" className="px-5 py-2.5 rounded-lg bg-[#0866D9] text-white text-sm font-semibold">
+              Save Company Profile
+            </button>
+          </form>
+        </div>
+      )}
+
+      {activeTab === 'documents' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-6">
+            <h2 className="text-lg font-bold text-[#102B50] mb-4">Upload Verification Document (Demo)</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!docName.trim()) return;
+                addCompanyDocument(company.id, docName.trim(), docType);
+                setDocName('');
+              }}
+              className="space-y-4"
+            >
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Document Title</label>
+                <input
+                  type="text"
+                  required
+                  value={docName}
+                  onChange={(e) => setDocName(e.target.value)}
+                  placeholder="e.g. PEC Renewal Certificate 2026"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Document Category</label>
+                <select value={docType} onChange={(e) => setDocType(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                  <option>PEC License</option>
+                  <option>AEDB Cert</option>
+                  <option>DISCO Vendor</option>
+                  <option>SECP</option>
+                </select>
+              </div>
+              <button type="submit" className="w-full py-2.5 rounded-lg bg-[#0866D9] text-white text-sm font-semibold">
+                Upload Demo Record
+              </button>
+            </form>
+          </div>
+
+          <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-6">
+            <h2 className="text-lg font-bold text-[#102B50] mb-4">Submitted Verification Records</h2>
+            <div className="space-y-3">
+              {company.documents.map((d) => (
+                <div key={d.id} className="p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-[#102B50]">{d.name}</p>
+                    <p className="text-xs text-slate-500">{d.type} · Uploaded {d.uploadedAt}</p>
+                  </div>
+                  <StatusText status={d.status} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'packages' && (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-lg font-bold text-[#102B50]">My Solar Packages ({myPackages.length})</h2>
+            <button type="button" onClick={() => setActiveTab('add-package')} className="px-4 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold">
+              + Add New Package
+            </button>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+            <table className="w-full text-left text-sm min-w-[700px]">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
+                <tr>
+                  <th className="p-4">Package</th>
+                  <th className="p-4">Capacity</th>
+                  <th className="p-4">Panels &amp; Inverter</th>
+                  <th className="p-4">Price</th>
+                  <th className="p-4">Approval</th>
+                  <th className="p-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {myPackages.map((p) => (
+                  <tr key={p.id}>
+                    <td className="p-4 font-bold text-[#102B50]">{p.title}</td>
+                    <td className="p-4 font-mono-num">{p.capacityKw}kW {p.systemType}</td>
+                    <td className="p-4 text-xs text-slate-600">{p.panels}<br />{p.inverter}</td>
+                    <td className="p-4 font-mono-num font-bold">{formatPkr(p.estimatedPricePkr)}</td>
+                    <td className="p-4"><StatusText status={p.approvalStatus} /></td>
+                    <td className="p-4">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingPkg(p)}
+                          className="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:text-[#0866D9]"
+                          aria-label="Edit package"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deletePackage(p.id)}
+                          className="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:text-red-600"
+                          aria-label="Delete package"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'add-package' && (
+        <div className="max-w-2xl bg-white rounded-xl border border-slate-200 p-6">
+          <h2 className="text-lg font-bold text-[#102B50] mb-4">Add New Solar Package</h2>
+          <form onSubmit={handleAddPackage} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Package Title</label>
+              <input type="text" required value={pkgTitle} onChange={(e) => setPkgTitle(e.target.value)} placeholder="e.g. 5kW Monsoon Hybrid Saver" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Capacity</label>
+                <select value={pkgCap} onChange={(e) => setPkgCap(Number(e.target.value) as 3 | 5 | 10 | 15)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                  <option value={3}>3 kW</option>
+                  <option value={5}>5 kW</option>
+                  <option value={10}>10 kW</option>
+                  <option value={15}>15 kW</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">System Type</label>
+                <select value={pkgType} onChange={(e) => setPkgType(e.target.value as 'Hybrid' | 'On-Grid' | 'Off-Grid')} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                  <option value="Hybrid">Hybrid</option>
+                  <option value="On-Grid">On-Grid</option>
+                  <option value="Off-Grid">Off-Grid</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Est. Price (PKR)</label>
+                <input type="number" required value={pkgPrice} onChange={(e) => setPkgPrice(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono-num" />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Solar Panels</label>
+              <input type="text" required value={pkgPanels} onChange={(e) => setPkgPanels(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Inverter</label>
+              <input type="text" required value={pkgInverter} onChange={(e) => setPkgInverter(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Battery</label>
+              <input type="text" required value={pkgBattery} onChange={(e) => setPkgBattery(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <button type="submit" className="px-6 py-2.5 rounded-lg bg-[#16A34A] text-white text-sm font-semibold">
+              Publish Package for Approval
+            </button>
+          </form>
+        </div>
+      )}
+
+      {activeTab === 'inquiries' && (
+        <div className="space-y-4">
+          {myInquiries.map((inq) => (
+            <div key={inq.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-bold text-[#102B50]">{inq.consumerName}</span>
+                  <StatusText status={inq.status} />
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {inq.city} · {inq.consumerPhone} · Avg Bill: {formatPkr(inq.monthlyBillPkr)}
+                </p>
+                <p className="text-sm text-slate-700 mt-2">{inq.message}</p>
+              </div>
+              <div className="flex gap-2 shrink-0">
+                <button type="button" onClick={() => updateInquiryStatus(inq.id, 'replied')} className="px-3.5 py-2 rounded-lg bg-[#0866D9] text-white text-xs font-semibold">
+                  Mark Replied
+                </button>
+                <button type="button" onClick={() => updateInquiryStatus(inq.id, 'converted')} className="px-3.5 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold">
+                  Convert
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {activeTab === 'quotations' && (
+        <div className="space-y-4">
+          {myQuotations.map((q) => (
+            <div key={q.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-bold text-[#102B50]">
+                    {q.consumerName} · {q.capacityKw}kW {q.systemType}
+                  </span>
+                  <StatusText status={q.status} />
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {q.city} · Roof: {q.roofType} · Bill: {formatPkr(q.monthlyBillPkr)}
+                </p>
+                {q.quotedAmountPkr && (
+                  <p className="text-sm font-bold text-[#16A34A] font-mono-num mt-1.5">
+                    Quoted: {formatPkr(q.quotedAmountPkr)}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuoteModalId(q.id);
+                  setQuoteAmount(String(q.quotedAmountPkr || q.capacityKw * 170000));
+                  setQuoteNotes(q.installerNotes || '');
+                }}
+                className="px-4 py-2 rounded-lg bg-[#0866D9] text-white text-xs font-semibold shrink-0"
+              >
+                {q.quotedAmountPkr ? 'Update Quote' : 'Send Quotation'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {activeTab === 'bookings' && (
+        <div className="space-y-4">
+          {myBookings.map((b) => (
+            <div key={b.id} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-bold text-[#102B50]">{b.id} · {b.packageTitle}</p>
+                  <p className="text-xs text-slate-500">{b.consumerName} ({b.consumerPhone}) · {b.address}</p>
+                </div>
+                <StatusText status={b.status} />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                <span className="text-xs text-slate-500 mr-2">Update Stage:</span>
+                {(
+                  [
+                    { st: 'confirmed', pct: 25, label: 'Confirm' },
+                    { st: 'site_survey', pct: 40, label: 'Site Survey' },
+                    { st: 'installing', pct: 75, label: 'Installing' },
+                    { st: 'completed', pct: 100, label: 'Complete' },
+                    { st: 'cancelled', pct: 0, label: 'Reject' },
+                  ] as { st: BookingStatus; pct: number; label: string }[]
+                ).map((step) => (
+                  <button
+                    key={step.st}
+                    type="button"
+                    onClick={() => updateBookingStatus(b.id, step.st, step.pct)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                      b.status === step.st
+                        ? 'bg-[#0866D9] text-white border-[#0866D9]'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    {step.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {activeTab === 'maintenance' && (
+        <div className="space-y-4">
+          {myMaintenance.map((m) => (
+            <div key={m.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-bold text-[#102B50]">{m.serviceType} · {m.systemCapacityKw}kW</span>
+                  <StatusText status={m.status} />
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">{m.consumerName} · {m.city} · Date: {m.preferredDate}</p>
+                <p className="text-sm text-slate-700 mt-2">{m.description}</p>
+              </div>
+              <div className="flex flex-wrap gap-2 shrink-0">
+                {(['scheduled', 'in_progress', 'resolved'] as MaintenanceStatus[]).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() =>
+                      updateMaintenanceStatus(
+                        m.id,
+                        st,
+                        st === 'resolved' ? 'Completed on-site check and handover.' : undefined
+                      )
+                    }
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                      m.status === st
+                        ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    {st.replace('_', ' ')}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {activeTab === 'warranty' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {warranties.map((w) => (
+            <div key={w.id} className="bg-white rounded-xl border border-slate-200 p-5">
+              <p className="text-sm font-bold text-[#102B50]">{w.packageTitle}</p>
+              <p className="text-xs text-slate-500 font-mono-num mt-0.5">Serial: {w.serialNumber}</p>
+              <p className="text-xs text-slate-600 mt-2">
+                Inverter Valid Until: <strong>{w.inverterWarrantyUntil}</strong> · Next Service: <strong>{w.nextServiceDue}</strong>
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {activeTab === 'reviews' && (
+        <div className="space-y-4">
+          {myReviews.map((r) => (
+            <div key={r.id} className="bg-white rounded-xl border border-slate-200 p-5">
+              <div className="flex justify-between">
+                <span className="text-sm font-bold text-[#102B50]">{r.consumerName} ({r.city})</span>
+                <span className="text-xs font-mono-num text-amber-600 font-bold">{r.rating} / 5</span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">{r.packageTitle} · {r.createdAt}</p>
+              <p className="text-sm text-slate-700 mt-2">{r.comment}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {activeTab === 'notifications' && (
+        <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
+          {myNotifications.map((n) => (
+            <div key={n.id} className="p-4 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-bold text-[#102B50]">{n.title}</p>
+                <p className="text-xs text-slate-600 mt-0.5">{n.message}</p>
+              </div>
+              {!n.read && (
+                <button type="button" onClick={() => markNotificationRead(n.id)} className="text-xs font-semibold text-[#0866D9] hover:underline">
+                  Mark read
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {activeTab === 'settings' && (
+        <div className="max-w-lg bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+          <h2 className="text-lg font-bold text-[#102B50]">Installer Portal Settings</h2>
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span>Auto-receive WhatsApp alerts for new city leads</span>
+            <input type="checkbox" defaultChecked onChange={() => showToast('Preference updated')} />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span>Enable weekend site survey scheduling</span>
+            <input type="checkbox" defaultChecked onChange={() => showToast('Preference updated')} />
+          </label>
+        </div>
+      )}
+
+      {/* Edit Package Modal */}
+      <Modal open={Boolean(editingPkg)} onClose={() => setEditingPkg(null)} title="Edit Solar Package">
+        {editingPkg && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              updatePackage(editingPkg.id, {
+                title: editingPkg.title,
+                estimatedPricePkr: editingPkg.estimatedPricePkr,
+                inverter: editingPkg.inverter,
+              });
+              setEditingPkg(null);
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Package Title</label>
+              <input
+                type="text"
+                value={editingPkg.title}
+                onChange={(e) => setEditingPkg({ ...editingPkg, title: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Estimated Price (PKR)</label>
+              <input
+                type="number"
+                value={editingPkg.estimatedPricePkr}
+                onChange={(e) => setEditingPkg({ ...editingPkg, estimatedPricePkr: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono-num"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Inverter</label>
+              <input
+                type="text"
+                value={editingPkg.inverter}
+                onChange={(e) => setEditingPkg({ ...editingPkg, inverter: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditingPkg(null)} className="px-4 py-2 rounded-lg border border-slate-200 text-sm">
+                Cancel
+              </button>
+              <button type="submit" className="px-5 py-2 rounded-lg bg-[#0866D9] text-white text-sm font-semibold">
+                Save Changes
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      {/* Send Quotation Modal */}
+      <Modal open={Boolean(quoteModalId)} onClose={() => setQuoteModalId(null)} title="Send Custom Quotation">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!quoteModalId) return;
+            sendQuotationResponse(quoteModalId, Number(quoteAmount) || 1400000, quoteNotes);
+            setQuoteModalId(null);
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Quoted Turnkey Price (PKR)</label>
+            <input
+              type="number"
+              required
+              value={quoteAmount}
+              onChange={(e) => setQuoteAmount(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono-num"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Scope &amp; Warranty Notes</label>
+            <textarea
+              rows={3}
+              required
+              value={quoteNotes}
+              onChange={(e) => setQuoteNotes(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setQuoteModalId(null)} className="px-4 py-2 rounded-lg border border-slate-200 text-sm">
+              Cancel
+            </button>
+            <button type="submit" className="px-5 py-2 rounded-lg bg-[#16A34A] text-white text-sm font-semibold">
+              Send Quotation
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </DashboardLayout>
+  );
+}
