@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { SolarCalculatorWidget } from '../../components/public/SolarCalculatorWidget';
 import { useAppStore } from '../../services/appStore';
 import { PackageCard } from '../../components/public/PackageCard';
+import { BookingModal } from '../../components/public/BookingModal';
+import { SolarPackage } from '../../types';
 
 export function CalculatorPage() {
   const { packages } = useAppStore();
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [selectedPkg, setSelectedPkg] = useState<SolarPackage | null>(null);
   const showcasePackages = packages.filter((p) => p.approvalStatus === 'approved').slice(0, 4);
 
   return (
@@ -38,12 +42,25 @@ export function CalculatorPage() {
 
       <div>
         <h2 className="text-xl font-bold text-[#102B50] mb-4">Recommended Standard Packages</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch">
           {showcasePackages.map((pkg) => (
-            <PackageCard key={pkg.id} pkg={pkg} />
+            <PackageCard
+              key={pkg.id}
+              pkg={pkg}
+              onBook={(chosen) => {
+                setSelectedPkg(chosen);
+                setBookingOpen(true);
+              }}
+            />
           ))}
         </div>
       </div>
+
+      <BookingModal
+        open={bookingOpen}
+        onClose={() => setBookingOpen(false)}
+        initialPackage={selectedPkg}
+      />
     </div>
   );
 }

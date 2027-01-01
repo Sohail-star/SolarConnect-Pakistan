@@ -70,7 +70,7 @@ export function NotificationDropdown({ role }: { role: UserRole }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl border border-slate-200 shadow-lg z-40 overflow-hidden">
+        <div className="absolute end-0 mt-2 w-80 bg-white rounded-xl border border-slate-200 shadow-lg z-40 overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
             <span className="text-sm font-semibold text-[#102B50]">Notifications</span>
             {unreadCount > 0 && (
@@ -93,7 +93,7 @@ export function NotificationDropdown({ role }: { role: UserRole }) {
                   key={item.id}
                   type="button"
                   onClick={() => markNotificationRead(item.id)}
-                  className={`w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors ${
+                  className={`w-full text-start px-4 py-3 hover:bg-slate-50 transition-colors ${
                     item.read ? 'opacity-70' : 'bg-[#EFF6FF]/40'
                   }`}
                 >

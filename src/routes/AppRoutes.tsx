@@ -1,5 +1,5 @@
-import React from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { HomePage } from '../pages/public/HomePage';
 import { PackagesPage } from '../pages/public/PackagesPage';
@@ -16,31 +16,42 @@ import { InstallerDashboard } from '../dashboards/installer/InstallerDashboard';
 import { AdminDashboard } from '../dashboards/admin/AdminDashboard';
 import { SuperAdminDashboard } from '../dashboards/super-admin/SuperAdminDashboard';
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname]);
+  return null;
+}
+
 export function AppRoutes() {
   return (
-    <Routes>
-      <Route element={<PublicLayout />}>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/packages" element={<PackagesPage />} />
-        <Route path="/packages/:id" element={<PackageDetailsPage />} />
-        <Route path="/compare" element={<ComparePackagesPage />} />
-        <Route path="/calculator" element={<CalculatorPage />} />
-        <Route path="/companies" element={<CompaniesPage />} />
-        <Route path="/companies/:id" element={<CompanyDetailsPage />} />
-        <Route path="/services" element={<ServicesPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/contact" element={<ContactPage />} />
-        <Route path="/faq" element={<FaqPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-      </Route>
+    <>
+      <ScrollToTop />
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/packages" element={<PackagesPage />} />
+          <Route path="/packages/:id" element={<PackageDetailsPage />} />
+          <Route path="/compare" element={<ComparePackagesPage />} />
+          <Route path="/calculator" element={<CalculatorPage />} />
+          <Route path="/companies" element={<CompaniesPage />} />
+          <Route path="/companies/:id" element={<CompanyDetailsPage />} />
+          <Route path="/services" element={<ServicesPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/faq" element={<FaqPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
 
-      <Route path="/portal/consumer" element={<ConsumerDashboard />} />
-      <Route path="/portal/installer" element={<InstallerDashboard />} />
-      <Route path="/portal/admin" element={<AdminDashboard />} />
-      <Route path="/portal/super-admin" element={<SuperAdminDashboard />} />
+        <Route path="/portal/consumer" element={<ConsumerDashboard />} />
+        <Route path="/portal/installer" element={<InstallerDashboard />} />
+        <Route path="/portal/admin" element={<AdminDashboard />} />
+        <Route path="/portal/super-admin" element={<SuperAdminDashboard />} />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }

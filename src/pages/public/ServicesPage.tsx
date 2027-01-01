@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Wrench, ShieldCheck, ArrowRight } from 'lucide-react';
 import { SERVICES_CATALOG } from '../../data/mockData';
 import { useAppStore } from '../../services/appStore';
@@ -16,6 +16,10 @@ export function ServicesPage() {
   const [preferredDate, setPreferredDate] = useState('2026-05-12');
   const [city, setCity] = useState(currentUser?.city ?? 'Lahore');
   const [description, setDescription] = useState('');
+
+  useEffect(() => {
+    if (currentUser?.city) setCity(currentUser.city);
+  }, [currentUser?.city]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

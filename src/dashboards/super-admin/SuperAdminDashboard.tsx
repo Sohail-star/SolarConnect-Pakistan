@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -71,6 +71,15 @@ export function SuperAdminDashboard() {
   const [platBanner, setPlatBanner] = useState(settings.maintenanceAlertBanner);
   const [netMeteringOn, setNetMeteringOn] = useState(settings.netMeteringEnabled);
 
+  useEffect(() => {
+    setPlatPhone(settings.supportPhone);
+    setPlatWhatsapp(settings.supportWhatsapp);
+    setPlatEmail(settings.supportEmail);
+    setPlatTariff(String(settings.defaultTariffPkrPerUnit));
+    setPlatBanner(settings.maintenanceAlertBanner);
+    setNetMeteringOn(settings.netMeteringEnabled);
+  }, [settings]);
+
   const admins = users.filter((u) => u.role === 'admin');
   const verifiedCompanies = companies.filter((c) => c.verificationStatus === 'verified');
   const pendingApprovals =
@@ -122,7 +131,7 @@ export function SuperAdminDashboard() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-5">
+            <div className="lg:col-span-8 min-w-0 bg-white rounded-xl border border-slate-200 p-5">
               <h2 className="text-base font-bold text-[#102B50] mb-4">Platform Growth — Bookings &amp; Maintenance (Demo)</h2>
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -177,7 +186,7 @@ export function SuperAdminDashboard() {
             </button>
           </div>
           <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-            <table className="w-full text-left text-sm min-w-[650px]">
+            <table className="w-full text-start text-sm min-w-[650px]">
               <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
                 <tr>
                   <th className="p-4">Admin Name</th>
@@ -212,7 +221,7 @@ export function SuperAdminDashboard() {
 
       {activeTab === 'users' && (
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-left text-sm min-w-[700px]">
+          <table className="w-full text-start text-sm min-w-[700px]">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
               <tr>
                 <th className="p-4">User</th>
@@ -280,7 +289,7 @@ export function SuperAdminDashboard() {
 
       {activeTab === 'packages' && (
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-left text-sm min-w-[740px]">
+          <table className="w-full text-start text-sm min-w-[740px]">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
               <tr>
                 <th className="p-4">Package</th>
@@ -311,7 +320,7 @@ export function SuperAdminDashboard() {
 
       {activeTab === 'bookings' && (
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-left text-sm min-w-[740px]">
+          <table className="w-full text-start text-sm min-w-[740px]">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
               <tr>
                 <th className="p-4">ID</th>
@@ -409,7 +418,7 @@ export function SuperAdminDashboard() {
 
       {activeTab === 'analytics' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl border border-slate-200 p-5">
+          <div className="min-w-0 bg-white rounded-xl border border-slate-200 p-5">
             <h2 className="text-base font-bold text-[#102B50] mb-4">Estimated GMV Growth (PKR Millions · Demo)</h2>
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -423,7 +432,7 @@ export function SuperAdminDashboard() {
               </ResponsiveContainer>
             </div>
           </div>
-          <div className="bg-white rounded-xl border border-slate-200 p-5">
+          <div className="min-w-0 bg-white rounded-xl border border-slate-200 p-5">
             <h2 className="text-base font-bold text-[#102B50] mb-4">Installations Across Pakistani Cities (Demo)</h2>
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">

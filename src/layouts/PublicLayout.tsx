@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Menu, X, MessageCircle, Phone, Mail, MapPin, Scale, ChevronDown } from 'lucide-react';
 import { useAppStore } from '../services/appStore';
@@ -10,7 +10,18 @@ export function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState('');
+  const moreRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   const roleDashboardPath =
     currentUser?.role === 'super_admin'
@@ -96,38 +107,41 @@ export function PublicLayout() {
               {t('navServices')}
             </NavLink>
 
-            <div className="relative">
+            <div className="relative" ref={moreRef}>
               <button
                 type="button"
                 onClick={() => setMoreOpen((p) => !p)}
-                onBlur={() => window.setTimeout(() => setMoreOpen(false), 180)}
                 className="inline-flex items-center gap-1 hover:text-[#0866D9] transition-colors whitespace-nowrap shrink-0"
               >
                 <span>Resources</span>
-                <ChevronDown className="w-3.5 h-3.5" />
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
               </button>
               {moreOpen && (
-                <div className="absolute left-0 mt-2 w-44 bg-white rounded-xl border border-slate-200 shadow-lg py-1.5 z-50">
+                <div className="absolute end-0 mt-2 w-48 bg-white rounded-xl border border-slate-200 shadow-lg py-1.5 z-50">
                   <Link
                     to="/compare"
+                    onClick={() => setMoreOpen(false)}
                     className="block px-4 py-2 text-sm text-slate-700 hover:bg-[#EFF6FF] hover:text-[#0866D9]"
                   >
                     Compare ({compareIds.length})
                   </Link>
                   <Link
                     to="/about"
+                    onClick={() => setMoreOpen(false)}
                     className="block px-4 py-2 text-sm text-slate-700 hover:bg-[#EFF6FF] hover:text-[#0866D9]"
                   >
                     {t('navAbout')}
                   </Link>
                   <Link
                     to="/faq"
+                    onClick={() => setMoreOpen(false)}
                     className="block px-4 py-2 text-sm text-slate-700 hover:bg-[#EFF6FF] hover:text-[#0866D9]"
                   >
                     {t('navFaq')}
                   </Link>
                   <Link
                     to="/contact"
+                    onClick={() => setMoreOpen(false)}
                     className="block px-4 py-2 text-sm text-slate-700 hover:bg-[#EFF6FF] hover:text-[#0866D9]"
                   >
                     {t('navContact')}
@@ -215,7 +229,7 @@ export function PublicLayout() {
 
       {/* Compare Floating Bar (only when >=1 item in compare & not overwhelming mobile sticky height) */}
       {compareIds.length > 0 && (
-        <div className="fixed bottom-4 left-4 z-30 hidden sm:flex items-center gap-3 bg-[#102B50] text-white px-4 py-2.5 rounded-xl shadow-lg border border-white/10">
+        <div className="fixed bottom-4 start-4 z-30 hidden sm:flex items-center gap-3 bg-[#102B50] text-white px-4 py-2.5 rounded-xl shadow-lg border border-white/10">
           <Scale className="w-4 h-4 text-[#FBBF24]" />
           <span className="text-xs font-medium tabular-nums">{compareIds.length} package(s) selected</span>
           <Link
@@ -232,7 +246,7 @@ export function PublicLayout() {
         href={`https://wa.me/${settings.supportWhatsapp.replace(/[^0-9]/g, '')}`}
         target="_blank"
         rel="noreferrer"
-        className="fixed bottom-4 right-4 z-30 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#16A34A] text-white text-xs sm:text-sm font-semibold shadow-lg hover:bg-[#15803D] transition-colors"
+        className="fixed bottom-4 end-4 z-30 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#16A34A] text-white text-xs sm:text-sm font-semibold shadow-lg hover:bg-[#15803D] transition-colors"
       >
         <MessageCircle className="w-4 h-4 shrink-0" />
         <span className="hidden sm:inline">{t('whatsappSupport')}</span>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bell,
   Building2,
@@ -71,6 +71,15 @@ export function ConsumerDashboard() {
   const [profPhone, setProfPhone] = useState(currentUser?.phone ?? '');
   const [profCity, setProfCity] = useState(currentUser?.city ?? 'Lahore');
   const [profAddress, setProfAddress] = useState(currentUser?.address ?? '');
+
+  useEffect(() => {
+    if (currentUser) {
+      setProfName(currentUser.name);
+      setProfPhone(currentUser.phone);
+      setProfCity(currentUser.city);
+      setProfAddress(currentUser.address ?? '');
+    }
+  }, [currentUser]);
 
   const consumerId = currentUser?.id ?? 'usr-con-1';
   const myBookings = bookings.filter((b) => b.consumerId === consumerId || b.consumerName === currentUser?.name);
@@ -208,7 +217,19 @@ export function ConsumerDashboard() {
                   Request Quote
                 </button>
               </div>
-              {myQuotations.map((q) => (
+              {myQuotations.length === 0 ? (
+                <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center space-y-2">
+                  <p className="text-xs text-slate-500">No quotation requests yet.</p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('book')}
+                    className="px-3.5 py-1.5 rounded-lg bg-[#0866D9] text-white text-xs font-semibold"
+                  >
+                    Request a Quotation
+                  </button>
+                </div>
+              ) : (
+                myQuotations.map((q) => (
                 <div key={q.id} className="p-3.5 rounded-xl bg-[#EFF6FF]/60 border border-slate-200">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-bold text-[#102B50]">
@@ -241,8 +262,9 @@ export function ConsumerDashboard() {
                       </button>
                     </div>
                   )}
-                </div>
-              ))}
+                  </div>
+                ))
+              )}
             </div>
           </div>
 
@@ -253,7 +275,7 @@ export function ConsumerDashboard() {
                 Browse All →
               </button>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {approvedPackages.slice(0, 3).map((pkg) => (
                 <PackageCard
                   key={pkg.id}
@@ -454,32 +476,45 @@ export function ConsumerDashboard() {
 
       {activeTab === 'my-bookings' && (
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-left text-sm min-w-[700px]">
-            <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
-              <tr>
-                <th className="p-4">Booking ID</th>
-                <th className="p-4">Package</th>
-                <th className="p-4">Company</th>
-                <th className="p-4">Survey Date</th>
-                <th className="p-4">Est. Price</th>
-                <th className="p-4">Progress</th>
-                <th className="p-4">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {myBookings.map((b) => (
-                <tr key={b.id} className="hover:bg-slate-50">
-                  <td className="p-4 font-mono-num font-semibold text-[#102B50]">{b.id}</td>
-                  <td className="p-4 font-medium">{b.packageTitle}</td>
-                  <td className="p-4 text-slate-600">{b.companyName}</td>
-                  <td className="p-4 font-mono-num text-slate-600">{b.preferredDate}</td>
-                  <td className="p-4 font-mono-num font-semibold">{formatPkr(b.estimatedPricePkr)}</td>
-                  <td className="p-4 font-mono-num">{b.progressPercent}%</td>
-                  <td className="p-4"><StatusText status={b.status} /></td>
+          {myBookings.length === 0 ? (
+            <div className="p-10 text-center space-y-3">
+              <p className="text-sm font-semibold text-[#102B50]">No installation bookings found yet.</p>
+              <button
+                type="button"
+                onClick={() => setActiveTab('book')}
+                className="px-4 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold"
+              >
+                Book Your First Installation
+              </button>
+            </div>
+          ) : (
+            <table className="w-full text-left text-sm min-w-[700px]">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
+                <tr>
+                  <th className="p-4">Booking ID</th>
+                  <th className="p-4">Package</th>
+                  <th className="p-4">Company</th>
+                  <th className="p-4">Survey Date</th>
+                  <th className="p-4">Est. Price</th>
+                  <th className="p-4">Progress</th>
+                  <th className="p-4">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {myBookings.map((b) => (
+                  <tr key={b.id} className="hover:bg-slate-50">
+                    <td className="p-4 font-mono-num font-semibold text-[#102B50]">{b.id}</td>
+                    <td className="p-4 font-medium">{b.packageTitle}</td>
+                    <td className="p-4 text-slate-600">{b.companyName}</td>
+                    <td className="p-4 font-mono-num text-slate-600">{b.preferredDate}</td>
+                    <td className="p-4 font-mono-num font-semibold">{formatPkr(b.estimatedPricePkr)}</td>
+                    <td className="p-4 font-mono-num">{b.progressPercent}%</td>
+                    <td className="p-4"><StatusText status={b.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       )}
 
@@ -529,19 +564,23 @@ export function ConsumerDashboard() {
           <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-6">
             <h2 className="text-lg font-bold text-[#102B50] mb-4">My Maintenance History</h2>
             <div className="space-y-3">
-              {myMaintenance.map((m) => (
-                <div key={m.id} className="p-4 rounded-xl border border-slate-200">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-[#102B50]">{m.serviceType} · {m.systemCapacityKw}kW</span>
-                    <StatusText status={m.status} />
+              {myMaintenance.length === 0 ? (
+                <p className="text-sm text-slate-500 py-4">No maintenance requests logged yet. Use the form to schedule panel cleaning or inverter checks.</p>
+              ) : (
+                myMaintenance.map((m) => (
+                  <div key={m.id} className="p-4 rounded-xl border border-slate-200">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-[#102B50]">{m.serviceType} · {m.systemCapacityKw}kW</span>
+                      <StatusText status={m.status} />
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">{m.id} · {m.companyName} · Scheduled {m.preferredDate}</p>
+                    <p className="text-sm text-slate-700 mt-2">{m.description}</p>
+                    {m.technicianNotes && (
+                      <p className="text-xs text-[#0866D9] mt-2">Technician Note: {m.technicianNotes}</p>
+                    )}
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">{m.id} · {m.companyName} · Scheduled {m.preferredDate}</p>
-                  <p className="text-sm text-slate-700 mt-2">{m.description}</p>
-                  {m.technicianNotes && (
-                    <p className="text-xs text-[#0866D9] mt-2">Technician Note: {m.technicianNotes}</p>
-                  )}
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -549,21 +588,27 @@ export function ConsumerDashboard() {
 
       {activeTab === 'warranty' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {myWarranties.map((w) => (
-            <div key={w.id} className="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-[#102B50]">{w.packageTitle}</h3>
-                <span className="text-xs font-mono-num text-[#0866D9] font-semibold">{w.serialNumber}</span>
-              </div>
-              <p className="text-xs text-slate-500">Installed by {w.companyName} on {w.installationDate}</p>
-              <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs">
-                <div><span className="text-slate-500">Panel Warranty Until</span><p className="font-mono-num font-bold text-[#102B50]">{w.panelWarrantyUntil}</p></div>
-                <div><span className="text-slate-500">Inverter Warranty Until</span><p className="font-mono-num font-bold text-[#102B50]">{w.inverterWarrantyUntil}</p></div>
-                <div><span className="text-slate-500">Battery Warranty Until</span><p className="font-mono-num font-bold text-[#102B50]">{w.batteryWarrantyUntil}</p></div>
-                <div><span className="text-slate-500">Next Service Due</span><p className="font-mono-num font-bold text-[#16A34A]">{w.nextServiceDue}</p></div>
-              </div>
+          {myWarranties.length === 0 ? (
+            <div className="md:col-span-2 bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+              Warranty serial records will appear here once an installation is completed.
             </div>
-          ))}
+          ) : (
+            myWarranties.map((w) => (
+              <div key={w.id} className="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-bold text-[#102B50]">{w.packageTitle}</h3>
+                  <span className="text-xs font-mono-num text-[#0866D9] font-semibold">{w.serialNumber}</span>
+                </div>
+                <p className="text-xs text-slate-500">Installed by {w.companyName} on {w.installationDate}</p>
+                <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs">
+                  <div><span className="text-slate-500">Panel Warranty Until</span><p className="font-mono-num font-bold text-[#102B50]">{w.panelWarrantyUntil}</p></div>
+                  <div><span className="text-slate-500">Inverter Warranty Until</span><p className="font-mono-num font-bold text-[#102B50]">{w.inverterWarrantyUntil}</p></div>
+                  <div><span className="text-slate-500">Battery Warranty Until</span><p className="font-mono-num font-bold text-[#102B50]">{w.batteryWarrantyUntil}</p></div>
+                  <div><span className="text-slate-500">Next Service Due</span><p className="font-mono-num font-bold text-[#16A34A]">{w.nextServiceDue}</p></div>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       )}
 
@@ -602,36 +647,48 @@ export function ConsumerDashboard() {
             </form>
           </div>
           <div className="lg:col-span-7 space-y-3">
-            {reviews.map((r) => (
-              <div key={r.id} className="bg-white rounded-xl border border-slate-200 p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-[#102B50]">{r.companyName}</span>
-                  <span className="text-xs font-mono-num text-amber-600 font-semibold">{r.rating} / 5 Stars</span>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">{r.consumerName} · {r.packageTitle}</p>
-                <p className="text-sm text-slate-700 mt-2">{r.comment}</p>
+            {reviews.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+                No reviews published yet. Submit the first review on the left.
               </div>
-            ))}
+            ) : (
+              reviews.map((r) => (
+                <div key={r.id} className="bg-white rounded-xl border border-slate-200 p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-bold text-[#102B50]">{r.companyName}</span>
+                    <span className="text-xs font-mono-num text-amber-600 font-semibold">{r.rating} / 5 Stars</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">{r.consumerName} · {r.packageTitle}</p>
+                  <p className="text-sm text-slate-700 mt-2">{r.comment}</p>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}
 
       {activeTab === 'notifications' && (
         <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
-          {myNotifications.map((n) => (
-            <div key={n.id} className="p-4 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-sm font-bold text-[#102B50]">{n.title}</p>
-                <p className="text-xs text-slate-600 mt-1">{n.message}</p>
-                <p className="text-[11px] text-slate-400 mt-1">{n.createdAt}</p>
-              </div>
-              {!n.read && (
-                <button type="button" onClick={() => markNotificationRead(n.id)} className="text-xs font-semibold text-[#0866D9] hover:underline shrink-0">
-                  Mark read
-                </button>
-              )}
+          {myNotifications.length === 0 ? (
+            <div className="p-8 text-center text-sm text-slate-500">
+              You have no notifications right now.
             </div>
-          ))}
+          ) : (
+            myNotifications.map((n) => (
+              <div key={n.id} className="p-4 flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-bold text-[#102B50]">{n.title}</p>
+                  <p className="text-xs text-slate-600 mt-1">{n.message}</p>
+                  <p className="text-[11px] text-slate-400 mt-1">{n.createdAt}</p>
+                </div>
+                {!n.read && (
+                  <button type="button" onClick={() => markNotificationRead(n.id)} className="text-xs font-semibold text-[#0866D9] hover:underline shrink-0">
+                    Mark read
+                  </button>
+                )}
+              </div>
+            ))
+          )}
         </div>
       )}
 

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Building2, Shield, ShieldAlert, User, ArrowRight, Info } from 'lucide-react';
 import { useAppStore } from '../../services/appStore';
 import { UserRole } from '../../types';
@@ -147,13 +147,19 @@ export function LoginPage() {
 export function RegisterPage() {
   const { registerDemoUser } = useAppStore();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const queryRole = searchParams.get('role') === 'installer' ? 'installer' : 'consumer';
 
-  const [role, setRole] = useState<'consumer' | 'installer'>('consumer');
+  const [role, setRole] = useState<'consumer' | 'installer'>(queryRole);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('Lahore');
   const [companyName, setCompanyName] = useState('');
+
+  useEffect(() => {
+    setRole(queryRole);
+  }, [queryRole]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

@@ -82,7 +82,7 @@ export function DashboardLayout({
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#102B50] text-slate-200">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:start-0 bg-[#102B50] text-slate-200">
         <div className="h-16 px-5 flex items-center gap-2.5 border-b border-white/10">
           <BrandMark className="w-7 h-7 shrink-0" />
           <div className="min-w-0">
@@ -99,7 +99,7 @@ export function DashboardLayout({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors text-left ${
+                className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors text-start ${
                   active
                     ? 'bg-[#0866D9] text-white'
                     : 'text-slate-300 hover:bg-white/10 hover:text-white'
@@ -165,7 +165,7 @@ export function DashboardLayout({
                       onSelectTab(item.id);
                       setSidebarOpen(false);
                     }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium text-left ${
+                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium text-start ${
                       active ? 'bg-[#0866D9] text-white' : 'text-slate-300 hover:bg-white/10'
                     }`}
                   >
@@ -197,7 +197,7 @@ export function DashboardLayout({
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div className="flex-1 lg:ps-64 flex flex-col min-w-0">
         <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-slate-200/90 shadow-[0_1px_8px_-4px_rgba(16,43,80,0.08)] px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -219,7 +219,7 @@ export function DashboardLayout({
           <div className="flex items-center gap-2.5 shrink-0">
             <LanguageSelector compact />
             <NotificationDropdown role={requiredRole} />
-            <div className="hidden sm:block text-right pl-2 border-l border-slate-200">
+            <div className="hidden sm:block text-end ps-2 border-s border-slate-200">
               <p className="text-xs font-semibold text-[#102B50] truncate max-w-[150px]">{currentUser.name}</p>
               <p className="text-[11px] text-slate-500 truncate">{currentUser.city}</p>
             </div>

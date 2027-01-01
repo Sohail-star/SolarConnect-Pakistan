@@ -31,8 +31,14 @@ export function BookingModal({ open, onClose, initialPackage }: BookingModalProp
     } else if (!selectedPkgId && approvedPackages[0]) {
       setSelectedPkgId(approvedPackages[0].id);
     }
+    if (currentUser) {
+      setName(currentUser.name);
+      setPhone(currentUser.phone);
+      setCity(currentUser.city);
+      if (currentUser.address) setAddress(currentUser.address);
+    }
     setSubmitted(false);
-  }, [initialPackage, open]);
+  }, [initialPackage, open, currentUser]);
 
   const chosenPkg = approvedPackages.find((p) => p.id === selectedPkgId) ?? approvedPackages[0];
 

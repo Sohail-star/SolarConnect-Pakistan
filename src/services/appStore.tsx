@@ -287,13 +287,22 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateBookingStatus = (id: string, status: BookingStatus, progressPercent?: number, notes?: string) => {
+    const defaultProgressMap: Record<BookingStatus, number> = {
+      pending: 10,
+      quoted: 15,
+      confirmed: 25,
+      site_survey: 40,
+      installing: 75,
+      completed: 100,
+      cancelled: 0,
+    };
     setBookings((prev) =>
       prev.map((b) =>
         b.id === id
           ? {
               ...b,
               status,
-              progressPercent: progressPercent ?? b.progressPercent,
+              progressPercent: progressPercent ?? defaultProgressMap[status],
               notes: notes !== undefined ? notes : b.notes,
             }
           : b

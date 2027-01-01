@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bell,
   Building2,
@@ -70,6 +70,14 @@ export function InstallerDashboard() {
   const [compWhatsapp, setCompWhatsapp] = useState(company.whatsapp);
   const [compAddress, setCompAddress] = useState(company.address);
   const [compDesc, setCompDesc] = useState(company.description);
+
+  useEffect(() => {
+    setCompTagline(company.tagline);
+    setCompPhone(company.phone);
+    setCompWhatsapp(company.whatsapp);
+    setCompAddress(company.address);
+    setCompDesc(company.description);
+  }, [company.id]);
 
   // Upload document form
   const [docName, setDocName] = useState('');
@@ -291,15 +299,19 @@ export function InstallerDashboard() {
           <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-6">
             <h2 className="text-lg font-bold text-[#102B50] mb-4">Submitted Verification Records</h2>
             <div className="space-y-3">
-              {company.documents.map((d) => (
-                <div key={d.id} className="p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold text-[#102B50]">{d.name}</p>
-                    <p className="text-xs text-slate-500">{d.type} · Uploaded {d.uploadedAt}</p>
+              {company.documents.length === 0 ? (
+                <p className="text-sm text-slate-500 py-4">No verification documents uploaded yet. Upload your PEC or AEDB license record on the left.</p>
+              ) : (
+                company.documents.map((d) => (
+                  <div key={d.id} className="p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-bold text-[#102B50]">{d.name}</p>
+                      <p className="text-xs text-slate-500">{d.type} · Uploaded {d.uploadedAt}</p>
+                    </div>
+                    <StatusText status={d.status} />
                   </div>
-                  <StatusText status={d.status} />
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -315,49 +327,58 @@ export function InstallerDashboard() {
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-            <table className="w-full text-left text-sm min-w-[700px]">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
-                <tr>
-                  <th className="p-4">Package</th>
-                  <th className="p-4">Capacity</th>
-                  <th className="p-4">Panels &amp; Inverter</th>
-                  <th className="p-4">Price</th>
-                  <th className="p-4">Approval</th>
-                  <th className="p-4">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {myPackages.map((p) => (
-                  <tr key={p.id}>
-                    <td className="p-4 font-bold text-[#102B50]">{p.title}</td>
-                    <td className="p-4 font-mono-num">{p.capacityKw}kW {p.systemType}</td>
-                    <td className="p-4 text-xs text-slate-600">{p.panels}<br />{p.inverter}</td>
-                    <td className="p-4 font-mono-num font-bold">{formatPkr(p.estimatedPricePkr)}</td>
-                    <td className="p-4"><StatusText status={p.approvalStatus} /></td>
-                    <td className="p-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setEditingPkg(p)}
-                          className="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:text-[#0866D9]"
-                          aria-label="Edit package"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deletePackage(p.id)}
-                          className="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:text-red-600"
-                          aria-label="Delete package"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
+            {myPackages.length === 0 ? (
+              <div className="p-8 text-center space-y-2">
+                <p className="text-sm font-semibold text-[#102B50]">No packages created yet.</p>
+                <button type="button" onClick={() => setActiveTab('add-package')} className="px-4 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold">
+                  Create Your First Package
+                </button>
+              </div>
+            ) : (
+              <table className="w-full text-left text-sm min-w-[700px]">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
+                  <tr>
+                    <th className="p-4">Package</th>
+                    <th className="p-4">Capacity</th>
+                    <th className="p-4">Panels &amp; Inverter</th>
+                    <th className="p-4">Price</th>
+                    <th className="p-4">Approval</th>
+                    <th className="p-4">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {myPackages.map((p) => (
+                    <tr key={p.id}>
+                      <td className="p-4 font-bold text-[#102B50]">{p.title}</td>
+                      <td className="p-4 font-mono-num">{p.capacityKw}kW {p.systemType}</td>
+                      <td className="p-4 text-xs text-slate-600">{p.panels}<br />{p.inverter}</td>
+                      <td className="p-4 font-mono-num font-bold">{formatPkr(p.estimatedPricePkr)}</td>
+                      <td className="p-4"><StatusText status={p.approvalStatus} /></td>
+                      <td className="p-4">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingPkg(p)}
+                            className="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:text-[#0866D9]"
+                            aria-label="Edit package"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deletePackage(p.id)}
+                            className="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:text-red-600"
+                            aria-label="Delete package"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
       )}
@@ -414,144 +435,168 @@ export function InstallerDashboard() {
 
       {activeTab === 'inquiries' && (
         <div className="space-y-4">
-          {myInquiries.map((inq) => (
-            <div key={inq.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-bold text-[#102B50]">{inq.consumerName}</span>
-                  <StatusText status={inq.status} />
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {inq.city} · {inq.consumerPhone} · Avg Bill: {formatPkr(inq.monthlyBillPkr)}
-                </p>
-                <p className="text-sm text-slate-700 mt-2">{inq.message}</p>
-              </div>
-              <div className="flex gap-2 shrink-0">
-                <button type="button" onClick={() => updateInquiryStatus(inq.id, 'replied')} className="px-3.5 py-2 rounded-lg bg-[#0866D9] text-white text-xs font-semibold">
-                  Mark Replied
-                </button>
-                <button type="button" onClick={() => updateInquiryStatus(inq.id, 'converted')} className="px-3.5 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold">
-                  Convert
-                </button>
-              </div>
+          {myInquiries.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+              No customer inquiries received yet.
             </div>
-          ))}
+          ) : (
+            myInquiries.map((inq) => (
+              <div key={inq.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-bold text-[#102B50]">{inq.consumerName}</span>
+                    <StatusText status={inq.status} />
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {inq.city} · {inq.consumerPhone} · Avg Bill: {formatPkr(inq.monthlyBillPkr)}
+                  </p>
+                  <p className="text-sm text-slate-700 mt-2">{inq.message}</p>
+                </div>
+                <div className="flex gap-2 shrink-0">
+                  <button type="button" onClick={() => updateInquiryStatus(inq.id, 'replied')} className="px-3.5 py-2 rounded-lg bg-[#0866D9] text-white text-xs font-semibold">
+                    Mark Replied
+                  </button>
+                  <button type="button" onClick={() => updateInquiryStatus(inq.id, 'converted')} className="px-3.5 py-2 rounded-lg bg-[#16A34A] text-white text-xs font-semibold">
+                    Convert
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       )}
 
       {activeTab === 'quotations' && (
         <div className="space-y-4">
-          {myQuotations.map((q) => (
-            <div key={q.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-bold text-[#102B50]">
-                    {q.consumerName} · {q.capacityKw}kW {q.systemType}
-                  </span>
-                  <StatusText status={q.status} />
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {q.city} · Roof: {q.roofType} · Bill: {formatPkr(q.monthlyBillPkr)}
-                </p>
-                {q.quotedAmountPkr && (
-                  <p className="text-sm font-bold text-[#16A34A] font-mono-num mt-1.5">
-                    Quoted: {formatPkr(q.quotedAmountPkr)}
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setQuoteModalId(q.id);
-                  setQuoteAmount(String(q.quotedAmountPkr || q.capacityKw * 170000));
-                  setQuoteNotes(q.installerNotes || '');
-                }}
-                className="px-4 py-2 rounded-lg bg-[#0866D9] text-white text-xs font-semibold shrink-0"
-              >
-                {q.quotedAmountPkr ? 'Update Quote' : 'Send Quotation'}
-              </button>
+          {myQuotations.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+              No quotation requests assigned to your company yet.
             </div>
-          ))}
+          ) : (
+            myQuotations.map((q) => (
+              <div key={q.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-bold text-[#102B50]">
+                      {q.consumerName} · {q.capacityKw}kW {q.systemType}
+                    </span>
+                    <StatusText status={q.status} />
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {q.city} · Roof: {q.roofType} · Bill: {formatPkr(q.monthlyBillPkr)}
+                  </p>
+                  {q.quotedAmountPkr && (
+                    <p className="text-sm font-bold text-[#16A34A] font-mono-num mt-1.5">
+                      Quoted: {formatPkr(q.quotedAmountPkr)}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuoteModalId(q.id);
+                    setQuoteAmount(String(q.quotedAmountPkr || q.capacityKw * 170000));
+                    setQuoteNotes(q.installerNotes || '');
+                  }}
+                  className="px-4 py-2 rounded-lg bg-[#0866D9] text-white text-xs font-semibold shrink-0"
+                >
+                  {q.quotedAmountPkr ? 'Update Quote' : 'Send Quotation'}
+                </button>
+              </div>
+            ))
+          )}
         </div>
       )}
 
       {activeTab === 'bookings' && (
         <div className="space-y-4">
-          {myBookings.map((b) => (
-            <div key={b.id} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-bold text-[#102B50]">{b.id} · {b.packageTitle}</p>
-                  <p className="text-xs text-slate-500">{b.consumerName} ({b.consumerPhone}) · {b.address}</p>
-                </div>
-                <StatusText status={b.status} />
-              </div>
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-                <span className="text-xs text-slate-500 mr-2">Update Stage:</span>
-                {(
-                  [
-                    { st: 'confirmed', pct: 25, label: 'Confirm' },
-                    { st: 'site_survey', pct: 40, label: 'Site Survey' },
-                    { st: 'installing', pct: 75, label: 'Installing' },
-                    { st: 'completed', pct: 100, label: 'Complete' },
-                    { st: 'cancelled', pct: 0, label: 'Reject' },
-                  ] as { st: BookingStatus; pct: number; label: string }[]
-                ).map((step) => (
-                  <button
-                    key={step.st}
-                    type="button"
-                    onClick={() => updateBookingStatus(b.id, step.st, step.pct)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                      b.status === step.st
-                        ? 'bg-[#0866D9] text-white border-[#0866D9]'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    {step.label}
-                  </button>
-                ))}
-              </div>
+          {myBookings.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+              No installation bookings assigned to your company yet.
             </div>
-          ))}
+          ) : (
+            myBookings.map((b) => (
+              <div key={b.id} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-[#102B50]">{b.id} · {b.packageTitle}</p>
+                    <p className="text-xs text-slate-500">{b.consumerName} ({b.consumerPhone}) · {b.address}</p>
+                  </div>
+                  <StatusText status={b.status} />
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                  <span className="text-xs text-slate-500 mr-2">Update Stage:</span>
+                  {(
+                    [
+                      { st: 'confirmed', pct: 25, label: 'Confirm' },
+                      { st: 'site_survey', pct: 40, label: 'Site Survey' },
+                      { st: 'installing', pct: 75, label: 'Installing' },
+                      { st: 'completed', pct: 100, label: 'Complete' },
+                      { st: 'cancelled', pct: 0, label: 'Reject' },
+                    ] as { st: BookingStatus; pct: number; label: string }[]
+                  ).map((step) => (
+                    <button
+                      key={step.st}
+                      type="button"
+                      onClick={() => updateBookingStatus(b.id, step.st, step.pct)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                        b.status === step.st
+                          ? 'bg-[#0866D9] text-white border-[#0866D9]'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {step.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       )}
 
       {activeTab === 'maintenance' && (
         <div className="space-y-4">
-          {myMaintenance.map((m) => (
-            <div key={m.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-bold text-[#102B50]">{m.serviceType} · {m.systemCapacityKw}kW</span>
-                  <StatusText status={m.status} />
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">{m.consumerName} · {m.city} · Date: {m.preferredDate}</p>
-                <p className="text-sm text-slate-700 mt-2">{m.description}</p>
-              </div>
-              <div className="flex flex-wrap gap-2 shrink-0">
-                {(['scheduled', 'in_progress', 'resolved'] as MaintenanceStatus[]).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() =>
-                      updateMaintenanceStatus(
-                        m.id,
-                        st,
-                        st === 'resolved' ? 'Completed on-site check and handover.' : undefined
-                      )
-                    }
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
-                      m.status === st
-                        ? 'bg-[#16A34A] text-white border-[#16A34A]'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    {st.replace('_', ' ')}
-                  </button>
-                ))}
-              </div>
+          {myMaintenance.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+              No maintenance requests assigned yet.
             </div>
-          ))}
+          ) : (
+            myMaintenance.map((m) => (
+              <div key={m.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-bold text-[#102B50]">{m.serviceType} · {m.systemCapacityKw}kW</span>
+                    <StatusText status={m.status} />
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">{m.consumerName} · {m.city} · Date: {m.preferredDate}</p>
+                  <p className="text-sm text-slate-700 mt-2">{m.description}</p>
+                </div>
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  {(['scheduled', 'in_progress', 'resolved'] as MaintenanceStatus[]).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() =>
+                        updateMaintenanceStatus(
+                          m.id,
+                          st,
+                          st === 'resolved' ? 'Completed on-site check and handover.' : undefined
+                        )
+                      }
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                        m.status === st
+                          ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {st.replace('_', ' ')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       )}
 
@@ -571,16 +616,22 @@ export function InstallerDashboard() {
 
       {activeTab === 'reviews' && (
         <div className="space-y-4">
-          {myReviews.map((r) => (
-            <div key={r.id} className="bg-white rounded-xl border border-slate-200 p-5">
-              <div className="flex justify-between">
-                <span className="text-sm font-bold text-[#102B50]">{r.consumerName} ({r.city})</span>
-                <span className="text-xs font-mono-num text-amber-600 font-bold">{r.rating} / 5</span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">{r.packageTitle} · {r.createdAt}</p>
-              <p className="text-sm text-slate-700 mt-2">{r.comment}</p>
+          {myReviews.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+              No customer reviews published for your company yet.
             </div>
-          ))}
+          ) : (
+            myReviews.map((r) => (
+              <div key={r.id} className="bg-white rounded-xl border border-slate-200 p-5">
+                <div className="flex justify-between">
+                  <span className="text-sm font-bold text-[#102B50]">{r.consumerName} ({r.city})</span>
+                  <span className="text-xs font-mono-num text-amber-600 font-bold">{r.rating} / 5</span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">{r.packageTitle} · {r.createdAt}</p>
+                <p className="text-sm text-slate-700 mt-2">{r.comment}</p>
+              </div>
+            ))
+          )}
         </div>
       )}
 

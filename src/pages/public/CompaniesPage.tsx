@@ -42,13 +42,13 @@ export function CompaniesPage() {
 
       <div className="bg-white rounded-xl border border-slate-200 p-4 mb-7 flex flex-col md:flex-row gap-3 items-stretch md:items-center">
         <div className="flex-1 relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search company name or service city..."
-            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-[#0866D9]"
+            className="w-full ps-9 pe-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-[#0866D9]"
           />
         </div>
 
@@ -76,8 +76,24 @@ export function CompaniesPage() {
         </label>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {filtered.map((company) => {
+      {filtered.length === 0 ? (
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+          <p className="text-base font-semibold text-[#102B50]">No solar companies match your current filters.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setCityFilter('all');
+              setVerifiedOnly(false);
+            }}
+            className="mt-3 px-4 py-2 rounded-lg bg-[#0866D9] text-white text-xs font-semibold"
+          >
+            Reset Filters
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {filtered.map((company) => {
           const companyPkgs = packages.filter(
             (p) => p.companyId === company.id && p.approvalStatus === 'approved'
           );
@@ -134,7 +150,8 @@ export function CompaniesPage() {
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

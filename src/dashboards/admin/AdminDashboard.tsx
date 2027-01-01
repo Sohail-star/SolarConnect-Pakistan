@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -43,6 +43,14 @@ export function AdminDashboard() {
   const [profName, setProfName] = useState(currentUser?.name ?? '');
   const [profPhone, setProfPhone] = useState(currentUser?.phone ?? '');
   const [profCity, setProfCity] = useState(currentUser?.city ?? 'Lahore');
+
+  useEffect(() => {
+    if (currentUser) {
+      setProfName(currentUser.name);
+      setProfPhone(currentUser.phone);
+      setProfCity(currentUser.city);
+    }
+  }, [currentUser]);
 
   const consumers = users.filter((u) => u.role === 'consumer');
   const pendingCompanies = companies.filter((c) => c.verificationStatus === 'pending');
@@ -109,7 +117,7 @@ export function AdminDashboard() {
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5">
+            <div className="lg:col-span-5 min-w-0 bg-white rounded-xl border border-slate-200 p-5">
               <h2 className="text-base font-bold text-[#102B50] mb-4">Installations by City (Demo)</h2>
               <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -129,7 +137,7 @@ export function AdminDashboard() {
 
       {activeTab === 'consumers' && (
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-left text-sm min-w-[650px]">
+          <table className="w-full text-start text-sm min-w-[650px]">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
               <tr>
                 <th className="p-4">Name</th>
@@ -158,7 +166,7 @@ export function AdminDashboard() {
 
       {activeTab === 'companies' && (
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-left text-sm min-w-[700px]">
+          <table className="w-full text-start text-sm min-w-[700px]">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
               <tr>
                 <th className="p-4">Company</th>
@@ -253,7 +261,7 @@ export function AdminDashboard() {
 
       {activeTab === 'bookings' && (
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-left text-sm min-w-[760px]">
+          <table className="w-full text-start text-sm min-w-[760px]">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
               <tr>
                 <th className="p-4">ID</th>
@@ -373,7 +381,7 @@ export function AdminDashboard() {
       )}
 
       {activeTab === 'reports' && (
-        <div className="bg-white rounded-xl border border-slate-200 p-6">
+        <div className="min-w-0 bg-white rounded-xl border border-slate-200 p-6">
           <h2 className="text-lg font-bold text-[#102B50] mb-4">Operational Summary Report (Demo)</h2>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">

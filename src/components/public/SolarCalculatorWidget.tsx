@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Calculator, ArrowRight, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAppStore } from '../../services/appStore';
@@ -17,8 +17,12 @@ export function SolarCalculatorWidget({ compact = false }: { compact?: boolean }
   const [monthlyUnits, setMonthlyUnits] = useState<string>('520');
   const [tariff, setTariff] = useState<string>(String(settings.defaultTariffPkrPerUnit));
   const [result, setResult] = useState(() =>
-    calculateSolarEstimate({ monthlyBillPkr: 28000, monthlyUnits: 520, tariffPkrPerUnit: 48 })
+    calculateSolarEstimate({ monthlyBillPkr: 28000, monthlyUnits: 520, tariffPkrPerUnit: settings.defaultTariffPkrPerUnit })
   );
+
+  useEffect(() => {
+    setTariff(String(settings.defaultTariffPkrPerUnit));
+  }, [settings.defaultTariffPkrPerUnit]);
 
   const runCalculation = (billVal: number, unitsVal: number, tariffVal?: number) => {
     setResult(

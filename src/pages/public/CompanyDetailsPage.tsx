@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Mail, MapPin, Phone, Star } from 'lucide-react';
 import { useAppStore } from '../../services/appStore';
 import { CompanyEmblem } from '../../components/ui/SolarIllustrations';
 import { StatusText } from '../../components/ui/StatCard';
 import { PackageCard } from '../../components/public/PackageCard';
+import { BookingModal } from '../../components/public/BookingModal';
 import { Modal } from '../../components/ui/Modal';
+import { SolarPackage } from '../../types';
 
 export function CompanyDetailsPage() {
   const { id } = useParams();
@@ -13,11 +15,23 @@ export function CompanyDetailsPage() {
 
   const company = companies.find((c) => c.id === id);
   const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [selectedPkg, setSelectedPkg] = useState<SolarPackage | null>(null);
   const [consumerName, setConsumerName] = useState(currentUser?.name ?? '');
   const [consumerPhone, setConsumerPhone] = useState(currentUser?.phone ?? '');
   const [city, setCity] = useState(company?.city ?? 'Lahore');
   const [monthlyBill, setMonthlyBill] = useState('30000');
   const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    if (currentUser) {
+      setConsumerName(currentUser.name);
+      setConsumerPhone(currentUser.phone);
+    }
+    if (company?.city) {
+      setCity(company.city);
+    }
+  }, [currentUser, company?.city]);
 
   if (!company) {
     return (
@@ -30,7 +44,9 @@ export function CompanyDetailsPage() {
     );
   }
 
-  const companyPackages = packages.filter((p) => p.companyId === company.id);
+  const companyPackages = packages.filter(
+    (p) => p.companyId === company.id && p.approvalStatus === 'approved'
+  );
   const companyReviews = reviews.filter((r) => r.companyId === company.id && r.status === 'published');
 
   const handleInquiry = (e: React.FormEvent) => {
@@ -100,11 +116,24 @@ export function CompanyDetailsPage() {
 
       <div>
         <h2 className="text-xl font-bold text-[#102B50] mb-4">Available Packages ({companyPackages.length})</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {companyPackages.map((pkg) => (
-            <PackageCard key={pkg.id} pkg={pkg} />
-          ))}
-        </div>
+        {companyPackages.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-500">
+            No approved solar packages listed yet for this company. Send an inquiry above for a custom quote.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {companyPackages.map((pkg) => (
+              <PackageCard
+                key={pkg.id}
+                pkg={pkg}
+                onBook={(chosen) => {
+                  setSelectedPkg(chosen);
+                  setBookingOpen(true);
+                }}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       <div>
@@ -204,6 +233,12 @@ export function CompanyDetailsPage() {
           </div>
         </form>
       </Modal>
+
+      <BookingModal
+        open={bookingOpen}
+        onClose={() => setBookingOpen(false)}
+        initialPackage={selectedPkg}
+      />
     </div>
   );
 }
